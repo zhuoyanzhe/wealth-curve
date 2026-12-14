@@ -1,0 +1,12 @@
+{
+  "name": "wealth-curve-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "财富增长曲线 - 纯静态前端，build.js 把 src/ 压缩混淆到 dist/",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "terser": "^5.36.0"
+  }
+}

@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3efe6">
+<meta name="description" content="关于「财富增长曲线」：这是什么、数字怎么算、怎么用、常见问题与相关链接。">
+<title>使用说明 · 财富增长曲线</title>
+<style>
+:root{
+  --paper:#f3efe6;
+  --paper-2:#faf7f0;
+  --card:#ffffff;
+  --ink:#211e1a;
+  --ink-2:#4f4a42;
+  --muted:#877f72;
+  --line:#dcd6c8;
+  --line-soft:#e8e2d5;
+  --gain:#0d8a63;
+  --gain-bg:#d6f3e6;
+  --loss:#cf3726;
+  --accent:#e0402a;
+  --shadow:rgba(33,30,26,0.16);
+  --radius:14px;
+  --font-mono:"JetBrains Mono","SF Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+}
+
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; scroll-padding-top:16px; }
+html.smooth{ scroll-behavior:smooth; }
+body{
+  margin:0;
+  min-height:100%;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  -webkit-font-smoothing:antialiased;
+}
+a{ color:inherit; }
+button{ font-family:inherit; cursor:pointer; color:inherit; }
+:focus-visible{ outline:3px solid #3b82f6; outline-offset:2px; border-radius:6px; }
+
+/* ---------------- shell ---------------- */
+main{
+  max-width:760px;
+  margin:0 auto;
+  padding:32px 20px 72px;
+}
+
+/* ---------------- back link ---------------- */
+.about-back{
+  display:inline-flex; align-items:center; gap:6px;
+  height:34px; padding:0 12px;
+  border-radius:9px;
+  border:2px solid var(--ink);
+  background:var(--card);
+  color:var(--ink);
+  font-size:13px; font-weight:800;
+  text-decoration:none;
+  box-shadow:2px 2px 0 var(--shadow);
+  transition:transform .1s ease, box-shadow .1s ease, background .15s ease;
+}
+.about-back:hover{ background:var(--paper-2); }
+.about-back:active{ transform:translate(1px,1px); box-shadow:none; }
+.about-back svg{ width:14px; height:14px; }
+
+/* ---------------- hero ---------------- */
+.about-hero{ margin:30px 0 8px; }
+.about-hero h1{
+  font-size:clamp(26px,3.4vw,34px);
+  line-height:1.25;
+  letter-spacing:-0.02em;
+  margin:0 0 10px;
+  font-weight:800;
+}
+.about-hero p{
+  margin:0;
+  font-size:16px; line-height:1.75;
+  color:var(--ink-2);
+}
+
+/* ---------------- sections ---------------- */
+.about-section{
+  padding-top:26px;
+  margin-top:26px;
+  border-top:1.5px solid var(--line);
+  scroll-margin-top:24px;
+}
+.about-section:first-of-type{ border-top:none; margin-top:22px; padding-top:0; }
+.about-section h2{
+  display:flex; align-items:center; gap:9px;
+  font-size:21px; font-weight:800;
+  letter-spacing:-0.01em;
+  margin:0 0 14px;
+  padding-bottom:9px;
+  border-bottom:2px solid var(--ink);
+}
+.about-section h2::before{
+  content:""; width:9px; height:9px; flex:none;
+  border-radius:50%;
+  background:var(--accent);
+  border:1.5px solid var(--ink);
+}
+.about-section p,
+.about-section li{
+  font-size:15px;
+  line-height:1.85;
+  color:var(--ink-2);
+}
+.about-section p{ margin:0 0 12px; }
+.about-section p:last-child{ margin-bottom:0; }
+.about-section b{ color:var(--ink); font-weight:800; }
+.about-section ul,
+.about-section ol{ margin:0; padding-left:20px; }
+.about-section li{ margin-bottom:10px; }
+.about-section li:last-child{ margin-bottom:0; }
+.about-section li::marker{ color:var(--muted); font-weight:700; }
+
+/* fact grid */
+.fact-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:18px 0 4px;
+}
+.fact{
+  background:var(--card);
+  border:2px solid var(--ink);
+  border-radius:12px;
+  padding:14px 16px;
+  box-shadow:2px 3px 0 var(--shadow);
+}
+.fact-k{
+  display:block;
+  font-size:11px; font-weight:800; letter-spacing:0.1em;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.fact-v{ display:block; font-size:14px; font-weight:800; line-height:1.4; }
+.fact-h{ display:block; font-size:12.5px; color:var(--muted); margin-top:5px; line-height:1.6; }
+
+.note{
+  margin:16px 0 0;
+  padding:15px 17px;
+  border-radius:11px;
+  background:var(--paper-2);
+  border-left:3px solid var(--accent);
+  font-size:13.5px;
+  line-height:1.8;
+  color:var(--ink-2);
+}
+.note b{ color:var(--ink); }
+
+/* steps */
+.steps{ list-style:none; padding:0; margin:0; counter-reset:step; display:flex; flex-direction:column; gap:14px; }
+.steps li{
+  counter-increment:step;
+  position:relative;
+  padding-left:44px;
+  margin:0 !important;
+}
+.steps li::before{
+  content:counter(step);
+  position:absolute; left:0; top:1px;
+  width:28px; height:28px;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:9px;
+  background:var(--card);
+  border:2px solid var(--ink);
+  box-shadow:1.5px 2px 0 var(--shadow);
+  font-family:var(--font-mono);
+  font-size:13px; font-weight:800; color:var(--ink);
+}
+
+/* faq */
+.faq{ margin:0; }
+.faq dt{
+  font-size:15px; font-weight:800; color:var(--ink);
+  margin-top:18px;
+  line-height:1.6;
+}
+.faq dt:first-child{ margin-top:0; }
+.faq dd{
+  margin:6px 0 0;
+  font-size:14.5px; line-height:1.85; color:var(--ink-2);
+}
+
+/* links */
+.link-grid{ display:flex; flex-wrap:wrap; gap:10px; }
+.link-btn{
+  display:inline-flex; align-items:center; gap:8px;
+  height:40px; padding:0 16px;
+  border-radius:10px;
+  border:2px solid var(--ink);
+  background:var(--card);
+  color:var(--ink);
+  font-size:13.5px; font-weight:800;
+  text-decoration:none;
+  box-shadow:2px 2px 0 var(--shadow);
+  transition:transform .1s ease, box-shadow .1s ease, background .15s ease;
+}
+.link-btn:hover{ background:var(--paper-2); }
+.link-btn:active{ transform:translate(1px,1px); box-shadow:none; }
+.link-btn svg{ width:16px; height:16px; flex:none; }
+.link-btn.solid{ background:var(--ink); color:#fff; }
+.link-btn.solid:hover{ background:#39332b; }
+
+/* footer */
+.about-foot{
+  margin-top:38px;
+  padding-top:22px;
+  border-top:1.5px dashed var(--line);
+  font-size:12.5px;
+  line-height:1.85;
+  color:var(--muted);
+}
+
+.about-cta{
+  margin-top:26px;
+  padding:20px 22px;
+  border-radius:14px;
+  border:2px solid var(--ink);
+  background:var(--card);
+  box-shadow:3px 4px 0 var(--shadow);
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+}
+.about-cta-text{ flex:1 1 200px; min-width:0; }
+.about-cta-text strong{ display:block; font-size:15px; font-weight:800; margin-bottom:4px; }
+.about-cta-text span{ display:block; font-size:13px; color:var(--muted); line-height:1.6; }
+
+/* ---------------- floating toc (card frame, like the reference site) ---------------- */
+.toc{
+  position:fixed; z-index:20; box-sizing:border-box;
+  overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+  padding:12px 10px 12px 12px;
+  background:var(--card);
+  border:2px solid var(--ink);
+  border-radius:12px;
+  box-shadow:3px 4px 0 var(--shadow);
+  font-size:14px; line-height:1.45;
+}
+.toc::-webkit-scrollbar{ display:none; }
+.toc-title{ margin:0 0 6px; font-weight:800; font-size:15px; }
+.toc ul{ margin:0; padding:0; list-style:none; }
+.toc li{ margin:0; }
+.toc a{
+  display:block; padding:5px 9px;
+  border-radius:7px;
+  color:var(--muted);
+  font-weight:600;
+  text-decoration:none;
+  transition:color .15s ease, background .15s ease;
+}
+.toc a:hover{ color:var(--ink); background:var(--paper); }
+.toc a.on{
+  color:var(--ink); font-weight:800;
+  background:var(--paper);
+  box-shadow:inset 3px 0 0 var(--ink);
+}
+
+.toc-btn{
+  position:fixed; z-index:21;
+  right:max(16px, calc(env(safe-area-inset-right) + 12px));
+  bottom:max(24px, calc(env(safe-area-inset-bottom) + 20px));
+  display:none; align-items:center; gap:6px;
+  padding:9px 14px;
+  border:2px solid var(--ink); border-radius:22px;
+  background:var(--card); color:var(--ink);
+  font:inherit; font-size:14px; font-weight:800; line-height:1;
+  box-shadow:3px 4px 0 var(--shadow);
+}
+.toc-btn svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
+.toc-btn[aria-expanded="true"]{ background:var(--ink); color:#fff; }
+
+@media (min-width:1260px){
+  .toc{ top:32px; right:calc(50% + 400px); width:212px; max-height:calc(100vh - 64px); }
+}
+@media (max-width:1259px){
+  .js .toc-btn{ display:inline-flex; }
+  .toc{
+    display:none;
+    right:max(16px, calc(env(safe-area-inset-right) + 12px));
+    bottom:calc(max(24px, calc(env(safe-area-inset-bottom) + 20px)) + 52px);
+    width:min(280px, calc(100vw - 32px));
+    max-height:min(70vh, 560px);
+  }
+  .toc-open .toc{ display:block; }
+  .about-foot{ padding-bottom:64px; }
+  html{ scroll-padding-top:72px; }
+}
+
+/* ---------------- responsive ---------------- */
+@media (max-width:600px){
+  main{ padding:22px 16px 60px; }
+  .about-hero{ margin-top:24px; }
+  .fact-grid{ grid-template-columns:1fr; }
+  .steps li{ padding-left:40px; }
+}
+@media (max-width:420px){
+  .about-hero h1{ font-size:24px; }
+  .about-section p, .about-section li, .faq dd{ font-size:14px; }
+  .about-cta{ padding:16px; }
+}
+@media (prefers-reduced-motion:reduce){
+  html, html.smooth{ scroll-behavior:auto; }
+  *{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+@media print{ .toc, .toc-btn { display:none !important; } }
+</style>
+</head>
+<body>
+<main>
+
+  <a class="about-back" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19l-7-7 7-7"></path></svg>
+    返回曲线
+  </a>
+
+  <div class="about-hero" id="top">
+    <h1>关于「财富增长曲线」</h1>
+    <p>这是一个只做一件事的小工具：把你的资产、收入、支出和负债，变成一条看得见、会动的增长曲线。</p>
+  </div>
+
+  <section class="about-section" id="what-is-this">
+    <h2>这是什么</h2>
+    <p>填一遍你的存款、工资、固定支出和每月还款，它会按日复利把未来 3 个月到 20 年的净资产曲线画出来，同时告诉你现在是每秒在赚钱还是在亏钱。</p>
+    <p>不需要注册，不需要手机号，改完数字点一下就重新生成。曲线可以下载成图片，也能生成一个链接发给朋友——对方打开就能看到同一条曲线。</p>
+    <p>它想回答的其实是一个很简单的问题：<b>我是真的在变富，还是只是在原地打转？</b></p>
+  </section>
+
+  <section class="about-section" id="how-it-works">
+    <h2>数字是怎么算出来的</h2>
+    <p>整套模型只有四条规则，全部写在页面里，没有隐藏的"黑盒系数"。</p>
+
+    <ul>
+      <li>每个<b>资产账户</b>按你填写的年化收益率换算成日利率，<b>逐日复利</b>：昨天的本金加上利息，成为今天计息的新本金。</li>
+      <li><b>收入和固定支出</b>按月金额平均摊到每一天，所以曲线是平滑上升的，不会在发工资那天突然跳一下。</li>
+      <li><b>每月还款的负债</b>（房贷、车贷等）在你设置的<b>还款日当天整笔扣除</b>，并自动尊重当月天数（比如 31 号在小月落到月末）。</li>
+      <li><b>一次性负债</b>（花呗、信用卡账单等）按你填写的「月-日」在每年那一天循环扣一次。</li>
+    </ul>
+
+    <div class="fact-grid">
+      <div class="fact">
+        <span class="fact-k">计息方式</span>
+        <span class="fact-v">逐账户 · 逐日复利</span>
+        <span class="fact-h">利息计入本金，第二天继续生息</span>
+      </div>
+      <div class="fact">
+        <span class="fact-k">收入与支出</span>
+        <span class="fact-v">平摊到每一天</span>
+        <span class="fact-h">曲线平滑，不制造虚假的跳升</span>
+      </div>
+      <div class="fact">
+        <span class="fact-k">负债扣款</span>
+        <span class="fact-v">按还款日整笔扣除</span>
+        <span class="fact-h">支持每月还款日与有限期数</span>
+      </div>
+      <div class="fact">
+        <span class="fact-k">预测周期</span>
+        <span class="fact-v">3 个月 — 20 年</span>
+        <span class="fact-h">也可自定义，最长约 30 年</span>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>关于那枚"综合年化"徽标：</b>它是按各账户当前本金加权算出来的参考值，用来快速判断你整体的资金效率，<b>不是</b>你真实账户的官方利率，也不代表未来收益。
+    </div>
+
+    <p style="margin-top:16px">如果你发现曲线几乎是直的，那是模型在如实告诉你：本金小、利率低时，利息占总增长的比例很低，增长主要来自工资等现金流，所以看起来就像直线。把本金或年化调高，弧线会明显起来。</p>
+  </section>
+
+  <section class="about-section" id="how-to-use">
+    <h2>怎么用</h2>
+    <ol class="steps">
+      <li><b>录入数据</b>：在右侧「数据看板」填写资产账户（含各自年化收益率）、收入、固定支出与负债。每月还款可设置还款日与期数，花呗、信用卡这类一次性支出填「月-日」。</li>
+      <li><b>生成曲线</b>：改完数据后点右下角「生成新曲线」，页面会按最新数据重放一次增长动画；不想等可以直接点「直接完成」铺满整条曲线。</li>
+      <li><b>看懂曲线</b>：横轴是时间、纵轴是净资产。所有余额逐日按各自年化复利滚存，收入平摊到每天，所以曲线会自然向上弯。</li>
+      <li><b>查看明细</b>：鼠标移到曲线上（或 Tab 聚焦图表后用 ← / → 方向键）就能看到任意一天的具体日期与金额。</li>
+      <li><b>切换周期</b>：底部按钮可选 3 个月到 20 年，或点「自定义」输入月数。</li>
+      <li><b>下载 / 分享</b>：点「下载曲线图」把当前曲线存成图片；点「分享」复制链接，好友打开即可看到同一条曲线。</li>
+    </ol>
+  </section>
+
+  <section class="about-section" id="faq">
+    <h2>常见问题</h2>
+    <dl class="faq">
+      <dt>我填的数据会被上传吗？</dt>
+      <dd>你在「数据看板」里填写的内容默认只留在你自己的浏览器里，不会被上传，也不会被本站拿去做统计或分析。只有当你主动点击「分享」时，这组数据才会被发到后端存一份，用来生成对方能打开的分享链接。</dd>
+
+      <dt>分享链接会过期吗？</dt>
+      <dd>会。点「分享」后，数据会被存到后端（一个轻量的 Serverless 服务），生成一个短链接，默认保留约 90 天，过期后打开会提示"分享内容已过期"。如果后端临时无法访问，页面会自动退化成把数据直接编码进链接本身的方式，这种情况下链接会比较长，但同样不经过任何账号系统。</dd>
+
+      <dt>为什么有个"欢迎第 X 位理财者到访"？</dt>
+      <dd>这是一个真实的全站访问计数，由后端统计并持久保存，不是本地模拟的摆设数字；它只记录访问次数，不关联你的任何个人信息。</dd>
+
+      <dt>我改了数据，为什么曲线没变？</dt>
+      <dd>这是刻意的：改完数字后需要点一次「生成新曲线」才会重算，避免你输入到一半就被反复重绘。曲线标题旁会出现"数据已改动"的提示，提醒你生成。</dd>
+
+      <dt>能把这当成理财建议吗？</dt>
+      <dd>不能。它只是基于你输入数字做的简化推演，不构成任何投资承诺或建议。市场利率会变、工资会变、突发支出难免，真实的未来不会严格沿着一条平滑曲线走。</dd>
+
+      <dt>这是开源的吗？</dt>
+      <dd>是的。前端是一个不依赖框架的静态页面，后端是一个轻量的 Serverless 接口，代码都在下方仓库里公开，许可证是 MIT，可以自由查看、修改和二次使用。</dd>
+
+      <dt>发现 bug 或者有想法，怎么反馈？</dt>
+      <dd>欢迎在下方仓库链接里提 issue，把复现步骤和截图一起发来最快。</dd>
+    </dl>
+  </section>
+
+  <section class="about-section" id="links">
+    <h2>相关链接</h2>
+    <div class="link-grid">
+      <a class="link-btn solid" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 7-8"></path><path d="M21 7v5h-5"></path></svg>
+        打开资产曲线
+      </a>
+      <a class="link-btn" href="https://github.com/zhuoyanzhe/wealth-curve" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"></path></svg>
+        GitHub 仓库
+      </a>
+      <a class="link-btn" href="https://github.com/zhuoyanzhe/wealth-curve/issues" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.2 9.2 0 0 1-3.6-.7L3 21l1.8-4.5a8.2 8.2 0 0 1-.8-3.6A8.4 8.4 0 0 1 12.5 3a8.4 8.4 0 0 1 8.5 8.5Z"></path></svg>
+        提交反馈 / Issue
+      </a>
+    </div>
+
+    <div class="about-cta">
+      <div class="about-cta-text">
+        <strong>直接去看看自己的曲线</strong>
+        <span>默认已经填好一份示例数据，改两个数字就能看到结果。</span>
+      </div>
+      <a class="link-btn solid" href="index.html">开始使用</a>
+    </div>
+
+    <div class="about-foot">
+      前端是纯静态页面，不依赖任何框架；访问计数与分享链接由一个轻量的 Serverless 后端提供。你在本地填写的资产、收支数据不会被上传，只有主动点击「分享」时才会生成一份有过期时间的临时记录。<br>
+      主题与交互细节仍在持续打磨，如果发现算错了或者哪里显示不对，欢迎通过仓库 issue 告诉我。
+    </div>
+  </section>
+
+</main>
+
+<nav class="toc" id="toc" aria-label="页面目录">
+  <p class="toc-title">目录</p>
+  <ul>
+    <li><a href="#top">回到顶部</a></li>
+    <li><a href="#what-is-this">这是什么</a></li>
+    <li><a href="#how-it-works">数字怎么算的</a></li>
+    <li><a href="#how-to-use">怎么用</a></li>
+    <li><a href="#faq">常见问题</a></li>
+    <li><a href="#links">相关链接</a></li>
+  </ul>
+</nav>
+<button type="button" class="toc-btn" aria-controls="toc" aria-expanded="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+  目录
+</button>
+
+<script>
+  /* 浮动目录：窄屏点按钮展开 / 收起；点击目录后高亮锁定，自己滚动时再按位置判断 */
+  (function(){
+    document.documentElement.classList.add('js');
+    var nav = document.querySelector('.toc');
+    var btn = document.querySelector('.toc-btn');
+    if (!nav || !btn) return;
+
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+    var targets = links.map(function(a){ return document.getElementById(a.hash.slice(1)); }).filter(Boolean);
+
+    function isOpen(){ return document.body.classList.contains('toc-open'); }
+    function setOpen(open){
+      document.body.classList.toggle('toc-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    }
+
+    btn.addEventListener('click', function(){ setOpen(!isOpen()); });
+    nav.addEventListener('click', function(e){ if (e.target.closest('a')) setOpen(false); });
+    document.addEventListener('click', function(e){
+      if (isOpen() && !nav.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && isOpen()){ setOpen(false); btn.focus(); }
+    });
+
+    function mark(id){
+      links.forEach(function(a){
+        var on = a.hash === '#' + id;
+        a.classList.toggle('on', on);
+        if (on) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    }
+
+    /* 点目录（或带 #锚点 打开）后把高亮锁到那一节：短小节跳过去时，
+       下一节标题也可能落在判定线内，按位置算会高亮错。用户自己滚动时解锁。 */
+    var locked = null;
+    var ticking = false;
+
+    function update(){
+      ticking = false;
+      if (locked) return mark(locked);
+      var line = window.innerHeight * 0.3;
+      var cur = null;
+      for (var i = 0; i < targets.length; i++){
+        if (targets[i].getBoundingClientRect().top <= line) cur = targets[i];
+      }
+      mark(cur ? cur.id : '');
+    }
+
+    function lock(id){
+      locked = (id && document.getElementById(id)) ? id : null;
+      update();
+    }
+    function unlock(){
+      if (locked){ locked = null; update(); }
+    }
+
+    nav.addEventListener('click', function(e){
+      var a = e.target.closest('a[href^="#"]');
+      if (a) lock(a.hash.slice(1));
+    });
+    window.addEventListener('hashchange', function(){
+      lock(decodeURIComponent(location.hash.slice(1)));
+    });
+    ['wheel', 'touchstart'].forEach(function(type){
+      window.addEventListener(type, unlock, { passive:true });
+    });
+    window.addEventListener('keydown', function(e){
+      if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key)) unlock();
+    });
+    window.addEventListener('mousedown', function(e){
+      if (e.clientX >= document.documentElement.clientWidth) unlock();
+    });
+    window.addEventListener('scroll', function(){
+      if (!ticking){ ticking = true; requestAnimationFrame(update); }
+    }, { passive:true });
+
+    if (location.hash) lock(decodeURIComponent(location.hash.slice(1)));
+    else update();
+
+    window.addEventListener('load', function(){
+      requestAnimationFrame(function(){ document.documentElement.classList.add('smooth'); });
+    });
+  })();
+</script>
+</body></html>

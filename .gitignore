@@ -1,0 +1,15 @@
+# 依赖
+node_modules/
+
+# 前端构建产物（由 Cloudflare Pages 自动执行 build 命令生成，不提交）
+frontend/dist/
+
+# Worker 部署配置 —— 含账号信息，不提交，参考 wrangler.toml.example
+worker/wrangler.toml
+worker/.wrangler/
+worker/.dev.vars
+
+# 常见系统 / 编辑器文件
+.DS_Store
+.vscode/
+*.log

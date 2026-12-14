@@ -1,0 +1,24 @@
+# 复制这个文件为 wrangler.toml，并填入你自己的账号信息。
+# wrangler.toml（真实的那份）已经在 .gitignore 里，不会被提交到仓库。
+#
+#   cp wrangler.toml.example wrangler.toml
+
+name = "wealth-curve-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+account_id = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+
+# 绑定一个 KV namespace 用来存访问计数和分享记录。
+# 先用 `wrangler kv namespace create WEALTH_KV` 创建，再把返回的 id 填进来。
+[[kv_namespaces]]
+binding = "WEALTH_KV"
+id = "YOUR_KV_NAMESPACE_ID"
+
+# 绑定到你自己的二级域名上（需要该域名已经接入 Cloudflare）。
+# 注意：Custom Domain（custom_domain = true）精确映射整个域名到这个 Worker，
+# 本身就会处理该域名下的所有路径，所以 pattern 这里不能带 "/*" 或任何路径，
+# 只能是裸域名，否则会报 "Wildcard operators (*) are not allowed in Custom Domains"。
+[[routes]]
+pattern = "*.com"
+custom_domain = true

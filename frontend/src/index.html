@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3efe6">
+<meta name="description" content="输入你的资产、收入和支出，实时看到按秒跳动的财富增长曲线，判断自己是在赚钱还是亏钱，并一键分享给朋友。">
+<title>财富增长曲线 · 实时资产预测</title>
+<link rel="stylesheet" href="style.css">
+<script>
+  /* 运行时配置：后端 API 的根地址。前端代码天然对所有访问者可见，
+     这里不是需要保密的信息，只是方便集中修改。 */
+  window.__WEALTH_CONFIG__ = {
+    apiBase: "https://wealth-api.zhuoyanzhe.com"
+  };
+</script>
+</head>
+<body>
+<div class="app" id="app">
+  <main class="stage">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"></path><path d="M21 7v5h-5"></path></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" id="brandName">财富增长曲线</span>
+          <span class="brand-tag" style="font-size: 12.5px;">你的财富，正在向上生长 · 看看每秒赚多少</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <span class="visits" id="visits">欢迎第 <b id="visitNum">…</b> 位理财者到访本站~</span>
+        <a class="icon-action" id="helpBtn" href="about.html#how-to-use" aria-label="使用帮助" title="使用帮助">
+          <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.9 8.6a3.2 3.2 0 1 1 4.5 3c-.9.45-1.4 1.1-1.4 2v.5"></path><path d="M12 17.6h.01"></path></svg>
+        </a>
+        <a class="icon-action" id="githubBtn" href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="查看 GitHub" title="GitHub">
+          <svg class="od-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"></path></svg>
+        </a>
+        <button class="icon-action" id="downloadBtn" type="button" aria-label="下载曲线图" title="下载曲线图">
+          <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M4 20h16"></path></svg>
+        </button>
+        <button class="icon-action" id="shareBtn" type="button" aria-label="分享这条财富曲线" title="分享">
+          <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="M8.2 10.9 15.8 6.4"></path><path d="M8.2 13.1 15.8 17.6"></path></svg>
+        </button>
+        <button class="icon-action panel-tab" id="panelTab" type="button" aria-label="展开数据看板" title="展开数据">
+          <svg class="od-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path><path d="M5 9.2 10.4 12 5 14.8Z" fill="currentColor" stroke="none"></path><path d="M13.4 10.3h6M13.4 13.7h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shared-banner" id="sharedBanner" hidden="">
+      <span>这是一条<b>朋友分享</b>的资产增长预测曲线</span>
+      <button type="button" id="ownBtn">生成我自己的曲线</button>
+    </div>
+
+    <div class="hero">
+      <div class="hero-label">当前净资产</div>
+      <div class="hero-number" aria-live="off">
+        <span class="hero-cur">¥</span><span class="hero-int" id="heroInt">13,100</span><span class="hero-frac" id="heroFrac">.000</span>
+      </div>
+      <div class="hero-sub">
+        <span class="status-pill gain" id="statusPill"><span class="dot" aria-hidden="true"></span><span id="statusText">你正在赚钱</span></span>
+        <span class="hero-rate gain" id="heroRate">+¥0.0038 / 秒</span>
+        <span class="rate-badge" id="rateBadge" title="按各账户现有本金加权的年化收益率；所有余额与到账工资都按各自的日利率每天复利滚存">综合年化 <b id="rateVal">1.1%</b></span>
+      </div>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-head">
+        <div class="chart-title">
+          <span>资产曲线</span>
+          <span class="chart-sub" id="chartSub">未来 20 年</span>
+          <span class="chart-stale" id="chartStale" hidden="">
+            <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5"></path><path d="M12 17h.01"></path><circle cx="12" cy="12" r="9"></circle></svg>
+            数据已改动，点「生成新曲线」
+          </span>
+        </div>
+      </div>
+      <div class="chart-box" id="chartBox" tabindex="0" role="group" aria-label="资产曲线，用方向键查看某一天的具体金额">
+        <svg id="chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="资产随时间变化的曲线"></svg>
+        <div class="chart-tip" id="chartTip" aria-hidden="true">
+          <div class="chart-tip-date" id="tipDate"></div>
+          <div class="chart-tip-val" id="tipVal"></div>
+          <div class="chart-tip-sub" id="tipSub"></div>
+          <div class="chart-tip-interest" id="tipInterest" hidden=""></div>
+        </div>
+        <span class="sr-only" id="chartA11y" aria-live="polite"></span>
+        <div class="chart-empty" id="chartEmpty" hidden="">还没有可预测的数据。<br>在右侧添加账户、收入或支出，曲线就会开始生长。</div>
+      </div>
+    </div>
+
+    <footer class="controls">
+      <div class="range-group" id="rangeGroup" role="group" aria-label="预测周期">
+        <button type="button" data-days="91">3 个月</button>
+        <button type="button" data-days="183">6 个月</button>
+        <button type="button" data-days="365">1 年</button>
+        <button type="button" data-days="1096">3 年</button>
+        <button type="button" data-days="3650">10 年</button>
+        <button type="button" data-days="7305" class="active">20 年</button>
+        <button type="button" data-custom="1">自定义</button>
+      </div>
+      <div class="controls-right">
+        <button class="regen-btn" id="regenBtn" type="button" aria-label="根据最新数据重新生成预测曲线">
+          <span class="regen-dot" aria-hidden="true"></span>
+          <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>
+          <span id="regenLabel">重新生成</span>
+        </button>
+        <button class="complete-btn" id="completeBtn" type="button">
+          <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5L19.5 10.5H13z"></path></svg>
+          直接完成
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <aside class="panel" id="panel">
+    <div class="panel-head">
+      <div class="panel-head-l">
+        <div class="panel-title">数据看板</div>
+        <div class="panel-sub">改完后点「生成新曲线」</div>
+      </div>
+      <button class="panel-collapse" id="panelClose" type="button" aria-label="收起数据看板">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        收起
+      </button>
+    </div>
+    <div class="panel-scroll" id="panelScroll" style="font-size: 20px;"></div>
+    <div class="panel-foot" id="panelFoot">数据只保存在你的设备上；分享时通过链接传给对方。 · <a href="about.html">关于本站</a></div>
+  </aside>
+</div>
+
+<dialog id="shareDialog" class="share-dialog" aria-labelledby="shareTitle">
+  <div class="dialog-card share-card">
+    <div class="share-top">
+      <div class="dialog-title" id="shareTitle">分享我的财富增长曲线</div>
+    </div>
+    <p class="share-stats" id="shareStats">对方打开链接即可查看你的资产曲线。</p>
+    <label class="share-label" for="nickInput">昵称 <span>（可选，最多 12 个字）</span></label>
+    <input class="nick-input" id="nickInput" type="text" maxlength="12" placeholder="分享" autocomplete="off">
+    <div class="link-row">
+      <input class="link-input" id="shareUrl" type="text" readonly="" aria-label="分享链接">
+      <button class="copy-link-btn" id="copyBtn" type="button">复制链接</button>
+    </div>
+    <div class="share-hint">提示：点击「复制链接」，分享给好友吧~</div>
+    <div class="share-foot">
+      <button class="share-close-btn" type="button" data-close="shareDialog">关闭</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="customDialog" aria-labelledby="customTitle">
+  <div class="dialog-card">
+    <div class="dialog-top">
+      <div class="dialog-title" id="customTitle">自定义预测周期</div>
+      <button class="icon-btn" type="button" data-close="customDialog" aria-label="关闭">×</button>
+    </div>
+    <label class="field-label" for="monthsInput">预测时长（月）</label>
+    <input class="months-input" id="monthsInput" type="number" min="1" max="360" step="1" value="12" inputmode="numeric">
+    <div class="month-quick">
+      <button type="button" data-quick="3">3 个月</button>
+      <button type="button" data-quick="6">6 个月</button>
+      <button type="button" data-quick="12">1 年</button>
+      <button type="button" data-quick="24">2 年</button>
+      <button type="button" data-quick="36">3 年</button>
+      <button type="button" data-quick="120">10 年</button>
+      <button type="button" data-quick="240">20 年</button>
+    </div>
+    <div class="dialog-actions">
+      <button class="copy-btn" type="button" id="applyCustom">应用</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+  <span id="toastText">已复制链接</span>
+</div>
+
+<script src="app.js"></script>
+</body></html>

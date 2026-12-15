@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3efe6">
-<meta name="description" content="关于「财富增长曲线」：这是什么、数字怎么算、怎么用、常见问题与相关链接。">
+<meta name="description" content="财富增长曲线：这是什么、数字怎么算、怎么用、常见问题与相关链接。">
 <title>使用说明 · 财富增长曲线</title>
 <style>
 :root{
@@ -19,6 +19,9 @@
   --gain-bg:#d6f3e6;
   --loss:#cf3726;
   --accent:#e0402a;
+  --accent-2:#f7b267;
+  --accent-3:#7bc6e8;
+  --accent-4:#f6d55c;
   --shadow:rgba(33,30,26,0.16);
   --radius:14px;
   --font-mono:"JetBrains Mono","SF Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
@@ -47,32 +50,37 @@ main{
   padding:32px 20px 72px;
 }
 
-/* ---------------- back link ---------------- */
-.about-back{
-  display:inline-flex; align-items:center; gap:6px;
-  height:34px; padding:0 12px;
-  border-radius:9px;
-  border:2px solid var(--ink);
-  background:var(--card);
-  color:var(--ink);
-  font-size:13px; font-weight:800;
-  text-decoration:none;
-  box-shadow:2px 2px 0 var(--shadow);
-  transition:transform .1s ease, box-shadow .1s ease, background .15s ease;
+/* ---------------- hero row: title + go build on one line ---------------- */
+.hero-row{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:14px 20px; flex-wrap:wrap;
+  margin:2px 0 22px;
 }
-.about-back:hover{ background:var(--paper-2); }
-.about-back:active{ transform:translate(1px,1px); box-shadow:none; }
-.about-back svg{ width:14px; height:14px; }
-
-/* ---------------- hero ---------------- */
-.about-hero{ margin:30px 0 8px; }
-.about-hero h1{
+.hero-title{
+  margin:0;
   font-size:clamp(26px,3.4vw,34px);
-  line-height:1.25;
+  line-height:1.2;
   letter-spacing:-0.02em;
-  margin:0 0 10px;
   font-weight:800;
 }
+.about-go{
+  display:inline-flex; align-items:center; gap:10px;
+  min-height:48px; padding:0 20px;
+  border-radius:12px;
+  border:2px solid var(--ink);
+  background:var(--ink);
+  color:#fff;
+  font-size:15px; font-weight:800; letter-spacing:0.01em;
+  text-decoration:none;
+  box-shadow:4px 4px 0 var(--shadow);
+  transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+}
+.about-go:hover{ background:#39332b; }
+.about-go:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--shadow); }
+.about-go svg{ width:18px; height:18px; flex:none; transition:transform .18s ease; }
+.about-go:hover svg{ transform:translateX(3px); }
+
+/* ---------------- hero ---------------- */
 .about-hero p{
   margin:0;
   font-size:16px; line-height:1.75;
@@ -138,6 +146,89 @@ main{
 }
 .fact-v{ display:block; font-size:14px; font-weight:800; line-height:1.4; }
 .fact-h{ display:block; font-size:12.5px; color:var(--muted); margin-top:5px; line-height:1.6; }
+
+/* ---------------- poster card (like the reference site hero card) ---------------- */
+.poster{
+  position:relative;
+  margin:24px 0 6px;
+  border:2px solid var(--ink);
+  border-radius:16px;
+  background:var(--paper-2);
+  box-shadow:5px 6px 0 var(--shadow);
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);
+  align-items:center;
+  gap:8px;
+  padding:26px 22px 22px 26px;
+  min-height:300px;
+}
+.poster::before{
+  content:""; position:absolute; inset:0;
+  background-image:radial-gradient(rgba(33,30,26,0.10) 1.3px, transparent 1.3px);
+  background-size:17px 17px;
+  pointer-events:none;
+}
+.poster > *{ position:relative; }
+.poster-copy{ display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+.poster-badge{
+  display:inline-flex; align-items:center; gap:6px;
+  height:30px; padding:0 13px;
+  border-radius:999px;
+  background:var(--ink); color:#fff;
+  font-size:12.5px; font-weight:800; letter-spacing:0.02em;
+  box-shadow:2px 2px 0 var(--shadow);
+}
+.poster-title{
+  font-family:"STKaiti","KaiTi","Kaiti SC","Noto Serif SC","Songti SC","SimSun",serif;
+  font-weight:900;
+  font-size:clamp(44px,6.6vw,68px);
+  line-height:1.04;
+  letter-spacing:-0.01em;
+  margin:14px 0 8px;
+  color:var(--ink);
+}
+.poster-sub{
+  margin:0;
+  font-family:"STKaiti","KaiTi","Kaiti SC","Noto Serif SC","Songti SC","SimSun",serif;
+  font-size:clamp(16px,1.7vw,19px);
+  font-weight:700;
+  line-height:1.55;
+  color:var(--ink);
+}
+.poster-chips{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+.poster-chip{
+  display:inline-flex; align-items:center; gap:6px;
+  height:28px; padding:0 10px;
+  border-radius:8px;
+  border:1.5px solid var(--ink);
+  background:var(--card);
+  font-size:12px; font-weight:800; color:var(--ink);
+  box-shadow:1.5px 2px 0 var(--shadow);
+}
+.poster-chip i{ width:9px; height:9px; border-radius:3px; border:1.5px solid var(--ink); display:block; flex:none; }
+.poster-chip .c1{ background:var(--accent); }
+.poster-chip .c2{ background:var(--accent-2); }
+.poster-chip .c3{ background:var(--accent-3); }
+.poster-chip .c4{ background:var(--accent-4); }
+.poster-chip .c5{ background:var(--gain); }
+
+.poster-art{ width:100%; height:auto; display:block; }
+.poster-art .axis{ stroke:var(--ink); stroke-width:2; }
+.poster-art .grid{ stroke:rgba(33,30,26,0.16); stroke-width:1.2; stroke-dasharray:4 5; }
+.poster-art .area{ fill:url(#areaFill); }
+.poster-art .curve{ fill:none; stroke:var(--gain); stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round; }
+.poster-art .dot{ fill:var(--card); stroke:var(--ink); stroke-width:2.2; }
+.poster-art .dot-end{ fill:var(--accent); stroke:var(--ink); stroke-width:2.2; }
+.poster-art .tag{ fill:var(--ink); }
+.poster-art .tag-t{ fill:#fff; font:800 13px var(--font-sans); }
+.poster-art .tick-t{ fill:var(--muted); font:700 11px var(--font-mono); }
+
+@media (max-width:640px){
+  .poster{ grid-template-columns:1fr; padding:20px 18px 16px; gap:6px; min-height:0; }
+  .poster-title{ font-size:44px; }
+  .poster-art{ max-width:420px; margin:6px auto 0; }
+}
 
 .note{
   margin:16px 0 0;
@@ -292,12 +383,13 @@ main{
 /* ---------------- responsive ---------------- */
 @media (max-width:600px){
   main{ padding:22px 16px 60px; }
-  .about-hero{ margin-top:24px; }
+  .hero-row{ margin-top:24px; margin-bottom:16px; gap:10px 14px; }
   .fact-grid{ grid-template-columns:1fr; }
   .steps li{ padding-left:40px; }
 }
 @media (max-width:420px){
-  .about-hero h1{ font-size:24px; }
+  .hero-title{ font-size:24px; }
+  .about-go{ padding:0 16px; font-size:14px; }
   .about-section p, .about-section li, .faq dd{ font-size:14px; }
   .about-cta{ padding:16px; }
 }
@@ -311,15 +403,72 @@ main{
 <body>
 <main>
 
-  <a class="about-back" href="index.html">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19l-7-7 7-7"></path></svg>
-    返回曲线
-  </a>
-
-  <div class="about-hero" id="top">
-    <h1>关于「财富增长曲线」</h1>
-    <p>这是一个只做一件事的小工具：把你的资产、收入、支出和负债，变成一条看得见、会动的增长曲线。</p>
+  <div class="hero-row" id="top">
+    <h1 class="hero-title">财富增长曲线</h1>
+    <a class="about-go" href="index.html">
+      开始生成我的财富曲线
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+    </a>
   </div>
+
+  <div class="about-hero">
+    <p>财富增长曲线：把你的资产、收入、支出和负债，变成一条看得见、会动的增长曲线。</p>
+  </div>
+
+  <figure class="poster" aria-label="财富增长曲线示意图">
+    <div class="poster-copy">
+      <span class="poster-badge">逐日复利 · 每秒滚动</span>
+      <h2 class="poster-title">财富增长<br>曲线</h2>
+      <p class="poster-sub">把今天的每一笔存款、<br>变成明天的本金。</p>
+      <div class="poster-chips" aria-hidden="true">
+        <span class="poster-chip"><i class="c1"></i>余额宝</span>
+        <span class="poster-chip"><i class="c2"></i>招商银行</span>
+        <span class="poster-chip"><i class="c3"></i>工资</span>
+        <span class="poster-chip"><i class="c4"></i>理财</span>
+        <span class="poster-chip"><i class="c5"></i>复利</span>
+      </div>
+    </div>
+    <svg class="poster-art" viewBox="0 0 600 340" role="img" aria-label="一条逐日复利、平滑向上的资产曲线示意图">
+      <defs>
+        <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0d8a63" stop-opacity="0.26"></stop>
+          <stop offset="1" stop-color="#0d8a63" stop-opacity="0"></stop>
+        </linearGradient>
+      </defs>
+      <line class="grid" x1="60" y1="252" x2="560" y2="252"></line>
+      <line class="grid" x1="60" y1="204" x2="560" y2="204"></line>
+      <line class="grid" x1="60" y1="156" x2="560" y2="156"></line>
+      <line class="grid" x1="60" y1="108" x2="560" y2="108"></line>
+      <path class="area" d="M60,300 L89.4,298.5 L118.8,296.6 L148.1,294.3 L177.5,291.4 L206.9,287.8 L236.2,283.4 L265.6,278 L295,271.3 L324.4,262.9 L353.8,252.7 L383.1,239.9 L412.5,224.2 L441.9,204.7 L471.2,180.6 L500.6,150.8 L530,114 L560,78 L560,300 Z"></path>
+      <line class="axis" x1="60" y1="300" x2="560" y2="300"></line>
+      <line class="axis" x1="60" y1="300" x2="60" y2="72"></line>
+      <path class="curve" d="M60,300 L89.4,298.5 L118.8,296.6 L148.1,294.3 L177.5,291.4 L206.9,287.8 L236.2,283.4 L265.6,278 L295,271.3 L324.4,262.9 L353.8,252.7 L383.1,239.9 L412.5,224.2 L441.9,204.7 L471.2,180.6 L500.6,150.8 L530,114 L560,78"></path>
+      <circle class="dot" cx="60" cy="300" r="5.5"></circle>
+      <circle class="dot" cx="206.9" cy="287.8" r="5.5"></circle>
+      <circle class="dot" cx="353.8" cy="252.7" r="5.5"></circle>
+      <circle class="dot" cx="471.2" cy="180.6" r="5.5"></circle>
+      <circle class="dot-end" cx="560" cy="78" r="7.5"></circle>
+      <g>
+        <rect class="tag" x="440" y="42" width="122" height="30" rx="8"></rect>
+        <text class="tag-t" x="456" y="62">20 年后 · 复利加速</text>
+      </g>
+      <text class="tick-t" x="58" y="322">今天</text>
+      <text class="tick-t" x="314" y="322">10 年</text>
+      <text class="tick-t" x="530" y="322">20 年</text>
+      <g transform="translate(150 118)" aria-hidden="true">
+        <circle cx="0" cy="0" r="19" fill="#f7b267" stroke="#211e1a" stroke-width="2.2"></circle>
+        <text x="0" y="6" text-anchor="middle" font-family="var(--font-sans)" font-weight="900" font-size="17" fill="#211e1a">¥</text>
+      </g>
+      <g transform="translate(236 84)" aria-hidden="true">
+        <circle cx="0" cy="0" r="14" fill="#f6d55c" stroke="#211e1a" stroke-width="2.2"></circle>
+        <text x="0" y="5" text-anchor="middle" font-family="var(--font-sans)" font-weight="900" font-size="13" fill="#211e1a">¥</text>
+      </g>
+      <g transform="translate(112 156)" aria-hidden="true">
+        <circle cx="0" cy="0" r="11" fill="#7bc6e8" stroke="#211e1a" stroke-width="2.2"></circle>
+        <text x="0" y="4" text-anchor="middle" font-family="var(--font-sans)" font-weight="900" font-size="10" fill="#211e1a">¥</text>
+      </g>
+    </svg>
+  </figure>
 
   <section class="about-section" id="what-is-this">
     <h2>这是什么</h2>
@@ -391,7 +540,7 @@ main{
       <dd>会。点「分享」后，数据会被存到后端（一个轻量的 Serverless 服务），生成一个短链接，默认保留约 90 天，过期后打开会提示"分享内容已过期"。如果后端临时无法访问，页面会自动退化成把数据直接编码进链接本身的方式，这种情况下链接会比较长，但同样不经过任何账号系统。</dd>
 
       <dt>为什么有个"欢迎第 X 位理财者到访"？</dt>
-      <dd>这是一个真实的全站访问计数，由后端统计并持久保存，不是本地模拟的摆设数字；它只记录访问次数，不关联你的任何个人信息。</dd>
+      <dd>这是一个真实的全站访问计数，由后端统计并持久保存：同一个 IP 在一天内重复访问只算一次，避免刷新页面就疯狂跳数字；它只记录访问次数，不关联你的任何个人信息。</dd>
 
       <dt>我改了数据，为什么曲线没变？</dt>
       <dd>这是刻意的：改完数字后需要点一次「生成新曲线」才会重算，避免你输入到一半就被反复重绘。曲线标题旁会出现"数据已改动"的提示，提醒你生成。</dd>

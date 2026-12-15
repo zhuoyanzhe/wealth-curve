@@ -34,7 +34,7 @@
 - `frontend/` —— 纯静态页面（原生 HTML / CSS / JS，无框架依赖）
 - `worker/` —— 提供访问计数与分享链接的轻量后端（Cloudflare Workers）
 
-发现问题或者有新想法，欢迎在 [Issues](https://github.com/YOUR_GITHUB/YOUR_REPO/issues) 里告诉我。
+发现问题或者有新想法，欢迎在 [Issues](https://github.com/zhuoyanzhe/wealth-curve/issues) 里告诉我。
 
 ## License
 

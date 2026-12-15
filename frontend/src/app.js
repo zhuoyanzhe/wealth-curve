@@ -39,7 +39,7 @@
       { name: "余额宝", amount: 3000, rate: 1.02 }
     ],
     incomes: [
-      { name: "工资", amount: 20000 },
+      { name: "工资", amount: 20000000 },
       { name: "分红", amount: 100 }
     ],
     expenses: [

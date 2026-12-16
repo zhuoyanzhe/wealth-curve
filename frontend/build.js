@@ -59,6 +59,12 @@ async function build() {
     fs.writeFileSync(path.join(DIST, name), html);
   });
 
+  // 图标等静态资源：原样拷贝，缺失不报错（方便以后增删文件）
+  ["favicon.svg", "favicon.png", "apple-touch-icon.png"].forEach((name) => {
+    const from = path.join(SRC, name);
+    if (fs.existsSync(from)) fs.copyFileSync(from, path.join(DIST, name));
+  });
+
   console.log("构建完成 → frontend/dist/");
 }
 

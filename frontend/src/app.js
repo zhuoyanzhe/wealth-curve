@@ -379,20 +379,28 @@
     var pts = series.pts;
     var N = pts.length - 1;
     var vals = pts.map(function(p){ return p.value; });
-    var rawLo = Math.min.apply(null, vals);
-    var lo = rawLo;
+    var lo = Math.min.apply(null, vals);
     var hi = Math.max.apply(null, vals);
     if (!isFinite(lo) || !isFinite(hi)){ lo = 0; hi = 1; }
-    if (hi - lo < 1e-6){ lo = lo - 100; hi = hi + 100; }
-    var span = hi - lo;
-    lo -= span * 0.14;
-    hi += span * 0.14;
-    /* 下边界的留白是按“最高点 - 最低点”的 14% 算的：一旦最高点被拉得很大
-       （比如填了很高的收入），这 14% 本身就是个巨大的数字，会把 Y 轴下边界
-       拽到 0 以下很远的地方——看起来像是资产变负了，其实只是留白公式的副作用。
-       只有当曲线本身真的出现过负值（比如欠债导致净资产为负）时，才允许 Y 轴
-       探到 0 以下；否则下边界最多留白到 0 为止。 */
-    if (rawLo >= 0 && lo < 0) lo = 0;
+    if (hi - lo < 1e-6){
+      /* 曲线几乎没有变化（数据太少，或者金额太小），上下各留一点空间，
+         不然整条曲线会变成贴底的一条直线。 */
+      lo -= 100;
+      hi += 100;
+    } else {
+      /* 留白只加在“曲线远离起点的那一侧”，起点所在的那一侧不额外留白：
+         - 上升曲线（净流入为正）：从起始净资产往上涨，最小值就是起点本身，
+           下边界直接用这个最小值，不再往下留白；上边界留 14% 空白。
+         - 下降曲线（净流入为负）：从起始净资产往下跌，最大值就是起点本身，
+           上边界直接用这个最大值，不再往上留白；下边界留 14% 空白。
+         这样无论涨跌，Y 轴紧贴起点的那一端显示的都是真实的起始净资产，
+         不会被留白公式拉出一个和实际数据不相关的虚高或虚低的值；曲线如果
+         确实跌破 0（比如欠债导致净资产为负），也会在“留白”的那一侧如实
+         显示出来，不会被钳成 0。 */
+      var pad = (hi - lo) * 0.14;
+      if (series.monthlyNet >= 0) hi += pad;
+      else lo -= pad;
+    }
 
     var narrow = W < 560;
     var P = { l: narrow ? 46 : 66, r: narrow ? 14 : 24, t: 16, b: narrow ? 28 : 34 };

@@ -379,13 +379,20 @@
     var pts = series.pts;
     var N = pts.length - 1;
     var vals = pts.map(function(p){ return p.value; });
-    var lo = Math.min.apply(null, vals);
+    var rawLo = Math.min.apply(null, vals);
+    var lo = rawLo;
     var hi = Math.max.apply(null, vals);
     if (!isFinite(lo) || !isFinite(hi)){ lo = 0; hi = 1; }
     if (hi - lo < 1e-6){ lo = lo - 100; hi = hi + 100; }
     var span = hi - lo;
     lo -= span * 0.14;
     hi += span * 0.14;
+    /* 下边界的留白是按“最高点 - 最低点”的 14% 算的：一旦最高点被拉得很大
+       （比如填了很高的收入），这 14% 本身就是个巨大的数字，会把 Y 轴下边界
+       拽到 0 以下很远的地方——看起来像是资产变负了，其实只是留白公式的副作用。
+       只有当曲线本身真的出现过负值（比如欠债导致净资产为负）时，才允许 Y 轴
+       探到 0 以下；否则下边界最多留白到 0 为止。 */
+    if (rawLo >= 0 && lo < 0) lo = 0;
 
     var narrow = W < 560;
     var P = { l: narrow ? 46 : 66, r: narrow ? 14 : 24, t: 16, b: narrow ? 28 : 34 };

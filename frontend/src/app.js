@@ -53,7 +53,35 @@
     ]
   };
 
-  var state = clone(DEFAULT_STATE);
+  /* ---------- 本地记忆：账户/收入/支出/负债，刷新或关闭页面后仍保留 ---------- */
+  var STATE_STORAGE_KEY = "wealth_curve_state_v1";
+
+  /* 补全缺失的分组（比如以后新增了字段），保证不会因为存档里缺一个数组而崩掉。 */
+  function normalizeState(raw){
+    if (!raw || typeof raw !== "object") return null;
+    var out = {};
+    ["accounts", "incomes", "expenses", "debts"].forEach(function(key){
+      out[key] = Array.isArray(raw[key]) ? raw[key] : clone(DEFAULT_STATE[key]);
+    });
+    return out;
+  }
+
+  function loadPersistedState(){
+    try {
+      var raw = localStorage.getItem(STATE_STORAGE_KEY);
+      if (!raw) return null;
+      return normalizeState(JSON.parse(raw));
+    } catch (e){ return null; }
+  }
+
+  /* 查看别人分享的曲线时绝不写本地存档，不然会把“你自己的数据”覆盖成朋友的数据。 */
+  function persistState(){
+    if (shared) return;
+    try { localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state)); }
+    catch (e){ /* 隐私模式 / 存储已满等情况下静默失败，不影响当前这次使用 */ }
+  }
+
+  var state = loadPersistedState() || clone(DEFAULT_STATE);
   var days = 7305;
   var series = null;
   var shared = false;
@@ -709,6 +737,7 @@
     regenLabel.textContent = "生成新曲线";
     if (chartStale) chartStale.hidden = false;
     invalidateShareCache();
+    persistState();
   }
   function clearDirty(){
     dirty = false;
@@ -842,6 +871,9 @@
     if (field === "months") val = Math.max(0, Math.round(num(val)));
     if (field === "payDay") val = Math.max(1, Math.min(31, Math.round(num(val) || 1)));
     state[group][idx][field] = val;
+    /* 名称这类不影响曲线走势的字段不会触发 markDirty()（不需要提示“重新生成”），
+       但改了之后同样要记住，所以这里单独补一次写本地存档。 */
+    persistState();
 
     if (field === "cycle"){
       var dateInput = el.closest(".row").querySelector(".date-input");
@@ -1306,8 +1338,8 @@
   });
 
   document.getElementById("ownBtn").addEventListener("click", function(){
-    state = clone(DEFAULT_STATE);
     shared = false;
+    state = loadPersistedState() || clone(DEFAULT_STATE);
     invalidateShareCache();
     sharedBanner.hidden = true;
     document.getElementById("brandName").textContent = "财富增长曲线";

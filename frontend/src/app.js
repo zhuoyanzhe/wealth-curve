@@ -1369,7 +1369,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
       if (!series || series.empty) return;
-      if (!growth.active) drawChart(lastProgress);
+      drawChart(lastProgress);
     }, 120);
   }
   if (window.ResizeObserver){

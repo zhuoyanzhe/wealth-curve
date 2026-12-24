@@ -67,6 +67,7 @@ async function build() {
     "og-image.png",
     "sitemap.xml",
     "robots.txt",
+    "share-qr.png",
   ].forEach((name) => {
     const from = path.join(SRC, name);
     if (fs.existsSync(from)) fs.copyFileSync(from, path.join(DIST, name));

@@ -736,7 +736,6 @@
     regenBtn.classList.add("is-dirty");
     regenLabel.textContent = "生成新曲线";
     if (chartStale) chartStale.hidden = false;
-    invalidateShareCache();
     persistState();
   }
   function clearDirty(){
@@ -984,9 +983,9 @@
     var dlg = document.getElementById(id);
     if (!dlg) return;
     if (id === "shareDialog"){
-      document.getElementById("nickInput").value = nick;
-      renderShareStats();
-      refreshShareLink();
+      var nickInput = document.getElementById("nickInput");
+      if (nickInput) nickInput.value = nick; /* 记住上次填过的昵称 */
+      resetSharePreview();
     }
     if (id === "customDialog"){
       document.getElementById("monthsInput").value = Math.max(1, Math.round(days / MONTH_DAYS));
@@ -1013,32 +1012,13 @@
   /* "使用帮助" is now a plain link to about.html#how-to-use (see index.html) —
      no JS needed here anymore. */
 
-  document.getElementById("nickInput").addEventListener("input", function(){
-    nick = this.value.trim().slice(0, 12);
-    /* Nickname is only ever appended to the URL on the client, never part of the
-       stored share record, so changing it never needs a new backend round trip. */
-    var urlInput = document.getElementById("shareUrl");
-    if (urlInput.value && !urlInput.classList.contains("is-loading")){
-      urlInput.value = appendNick(shareCache.url);
-    }
-  });
-
-  /* ---------- Share link: short backend-stored id, with local fallback ---------- */
-  var shareCache = { key: "", id: "", url: "" };
-
-  function shareStateKey(){
-    return JSON.stringify({ s: state, d: days });
+  var shareNickInput = document.getElementById("nickInput");
+  if (shareNickInput){
+    shareNickInput.addEventListener("input", function(){
+      nick = this.value.trim().slice(0, 12); /* 记在 nick 变量里，下次打开弹窗还在 */
+    });
   }
 
-  function invalidateShareCache(){
-    shareCache = { key: "", id: "", url: "" };
-  }
-
-  function encodeState(s){
-    try {
-      return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    } catch (e){ return ""; }
-  }
   function decodeState(str){
     try {
       var s = str.replace(/-/g, "+").replace(/_/g, "/");
@@ -1049,59 +1029,6 @@
 
   function siteBaseUrl(){
     return location.href.split("?")[0].split("#")[0];
-  }
-
-  function appendNick(url){
-    return nick ? (url + (url.indexOf("?") >= 0 ? "&" : "?") + "n=" + encodeURIComponent(nick)) : url;
-  }
-
-  /* Tries the backend first (short "?id=" link); if it's unreachable or not
-     configured, falls back to encoding the whole state into the URL ("?s="),
-     which still works end-to-end with zero backend involvement. */
-  function createShareLink(){
-    var key = shareStateKey();
-    if (shareCache.key === key && shareCache.url) return Promise.resolve(shareCache.url);
-    return apiFetch("/share", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ state: state, days: days })
-    }).then(function(data){
-      if (!data || !data.id) throw new Error("bad-response");
-      var url = siteBaseUrl() + "?id=" + encodeURIComponent(data.id);
-      shareCache = { key: key, id: data.id, url: url };
-      return url;
-    }, function(){
-      var url = siteBaseUrl() + "?s=" + encodeState(state) + "&d=" + days;
-      shareCache = { key: key, id: "", url: url };
-      return url;
-    });
-  }
-
-  function refreshShareLink(){
-    var input = document.getElementById("shareUrl");
-    var copyBtn = document.getElementById("copyBtn");
-    input.classList.add("is-loading");
-    input.value = "正在生成分享链接…";
-    if (copyBtn) copyBtn.disabled = true;
-    createShareLink().then(function(url){
-      input.classList.remove("is-loading");
-      input.value = appendNick(url);
-      if (copyBtn) copyBtn.disabled = false;
-    });
-  }
-
-  function renderShareStats(){
-    var el = document.getElementById("shareStats");
-    if (!el) return;
-    if (!series || series.empty){
-      el.textContent = "对方打开链接即可查看你的资产曲线。";
-      return;
-    }
-    var end = series.pts.length ? series.pts[series.pts.length - 1].value : series.initial;
-    el.textContent =
-      "起始净资产 " + fmtMoney(series.initial, 0) +
-      " · 预测 " + rangeName(series.days) +
-      " · 期末约 " + fmtMoney(end, 0);
   }
 
   function copyText(text){
@@ -1121,16 +1048,428 @@
     });
   }
 
-  document.getElementById("copyBtn").addEventListener("click", function(){
-    var url = document.getElementById("shareUrl").value;
-    copyText(url).then(function(){
-      showToast("已复制分享链接");
-    }).catch(function(){
-      var input = document.getElementById("shareUrl");
-      input.select();
-      showToast("请手动复制链接");
+  /* ---------- 分享：生成一张图片，纯本地画，不经过后端 ---------- */
+
+  /* 文案里要用的称呼：用 nick 变量（弹窗里昵称框实时同步过来的），
+     没填就是"一位理财者"。 */
+  function shareDisplayName(){
+    return (nick && nick.trim()) ? nick.trim().slice(0, 12) : "一位理财者";
+  }
+
+  /* 画一张竖版海报（1080×1350），返回一个 PNG Blob。
+     曲线用 series.pts 里的真实数据自己画，不依赖页面上那个 SVG 的当前状态
+     （这样不管曲线动画有没有播完，海报里都是完整、准确的一条线）。 */
+  function buildSharePoster(callback){
+    if (!series || series.empty){
+      callback(null);
+      return;
+    }
+    var dpr = 2;
+    var W = 1080, H = 1350;
+    var canvas = document.createElement("canvas");
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    var fontFamily = cssVal("--font-sans", "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif");
+    var paper = cssVal("--paper", "#f3efe6");
+    var ink = cssVal("--ink", "#211e1a");
+    var muted = cssVal("--muted", "#877f72");
+    var accent = cssVal("--accent", "#e0402a");
+    var paper2 = cssVal("--paper-2", "#faf7f0");
+    var lineSoft = cssVal("--line-soft", "#e8e2d5");
+    var gain = series.monthlyNet >= 0;
+    var toneCol = gain ? cssVal("--gain", "#0d8a63") : cssVal("--loss", "#cf3726");
+
+    function rr(x, y, w, h, r){
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, W, H);
+
+    rr(36, 36, W - 72, H - 72, 30);
+    ctx.fillStyle = paper2;
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+
+    var pad = 60;
+    var contentR = W - pad;
+
+    /* 品牌行：图标 + 名字 */
+    var markSize = 48, markX = pad, markY = pad;
+    rr(markX, markY, markSize, markSize, 13);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.save();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    var ix = markX + markSize * 0.22, iy = markY + markSize * 0.62;
+    ctx.moveTo(ix, iy);
+    ctx.lineTo(ix + markSize * 0.22, iy - markSize * 0.22);
+    ctx.lineTo(ix + markSize * 0.38, iy - markSize * 0.06);
+    ctx.lineTo(ix + markSize * 0.60, iy - markSize * 0.42);
+    ctx.moveTo(ix + markSize * 0.48, iy - markSize * 0.42);
+    ctx.lineTo(ix + markSize * 0.60, iy - markSize * 0.42);
+    ctx.lineTo(ix + markSize * 0.60, iy - markSize * 0.26);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = ink;
+    ctx.font = "800 28px " + fontFamily;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText("财富增长曲线", markX + markSize + 16, markY + markSize / 2 + 1);
+
+    /* 二维码：绝对定位在右上角，不占品牌行的高度，这样下面几行的间距才紧凑 */
+    var qrSize = 112, qrPad = 10, qrCapH = 26;
+    var qrBoxX = contentR - qrSize, qrBoxY = pad;
+    rr(qrBoxX - qrPad, qrBoxY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2 + qrCapH, 16);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    /* 二维码是一张固定的图（指向正式域名），不是现算的——这样不管在哪测试
+       （本地、预发布环境……）生成的都是同一张能正常扫出来的码，不会因为
+       当前页面的地址不是正式域名就变成一个扫了也打不开的二维码。 */
+    if (shareQrImg && shareQrImgReady){
+      ctx.drawImage(shareQrImg, qrBoxX, qrBoxY, qrSize, qrSize);
+    }
+    ctx.fillStyle = ink;
+    ctx.font = "800 13px " + fontFamily;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText("扫码测算", qrBoxX + qrSize / 2, qrBoxY + qrSize + qrCapH - 8);
+
+    var curY = pad + markSize + 18;
+
+    /* 标签胶囊 */
+    ctx.font = "700 19px " + fontFamily;
+    var tagText = "逐日复利 · 每秒滚动";
+    var tagTextW = ctx.measureText(tagText).width;
+    var tagH = 40;
+    var tagW = tagTextW + 18 * 2 + 20;
+    rr(pad, curY, tagW, tagH, tagH / 2);
+    ctx.fillStyle = ink;
+    ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(pad + 18, curY + tagH / 2, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tagText, pad + 30, curY + tagH / 2 + 1);
+    curY += tagH + 20;
+
+    /* "我的当前净资产" + 实时数字 */
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(pad + 5, curY, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = muted;
+    ctx.font = "700 19px " + fontFamily;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("我的当前净资产", pad + 18, curY);
+    curY += 40;
+
+    var nowVal = (live && isFinite(live.bal)) ? live.bal : series.initial;
+    ctx.fillStyle = ink;
+    ctx.font = "800 62px " + fontFamily;
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText((nowVal < 0 ? "-" : "") + fmtMoney(nowVal, 2), pad, curY + 56);
+    curY += 56 + 26;
+
+    /* 两个小胶囊：赚钱/亏钱状态 + 综合年化 */
+    function badge(x, text, dotColor, fg, bg, border){
+      ctx.font = "700 17px " + fontFamily;
+      var tw = ctx.measureText(text).width;
+      var h = 38, padX = 16, dot = dotColor ? 14 : 0;
+      var w = padX * 2 + tw + dot;
+      rr(x, curY, w, h, h / 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+      var tx = x + padX;
+      if (dotColor){
+        ctx.fillStyle = dotColor;
+        ctx.beginPath();
+        ctx.arc(x + padX + 3, curY + h / 2, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        tx += 10;
+      }
+      ctx.fillStyle = fg;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, tx, curY + h / 2 + 1);
+      return x + w;
+    }
+    var statusText = gain ? "你正在赚钱" : "你正在亏钱";
+    var nx = badge(pad, statusText, toneCol, toneCol, "#ffffff", toneCol);
+    var ar = series.blendedRate || 0;
+    var arText = "综合年化 " + (Math.abs(ar) < 0.005 ? "0" : (Math.abs(ar) >= 100 ? ar.toFixed(0) : parseFloat(ar.toFixed(2)))) + "%";
+    badge(nx + 12, arText, null, ink, "#ffffff", lineSoft);
+    curY += 38 + 24;
+
+    /* 白色图表卡片 */
+    var cardY = curY;
+    var cardH = 1350 - pad - 16 - 40 - cardY; /* 给底部留出页脚的空间 */
+    cardH = Math.max(320, cardH);
+    rr(pad, cardY, contentR - pad, cardH, 18);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+
+    var cp = 26;
+    var end = series.pts.length ? series.pts[series.pts.length - 1].value : series.initial;
+    ctx.fillStyle = accent;
+    ctx.fillRect(pad + cp, cardY + cp, 4, 22);
+    ctx.fillStyle = ink;
+    ctx.font = "800 21px " + fontFamily;
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    ctx.fillText("资产曲线", pad + cp + 14, cardY + cp + 20);
+    ctx.fillStyle = muted;
+    ctx.font = "600 14px " + fontFamily;
+    ctx.fillText("未来 " + rangeName(series.days) + " · 期末约 " + fmtMoney(end, 0), pad + cp + 14, cardY + cp + 44);
+
+    var plotX0 = pad + cp, plotX1 = contentR - cp;
+    var plotY0 = cardY + cp + 64, plotY1 = cardY + cardH - cp - 50;
+    var pts = series.pts;
+    var N = pts.length - 1;
+    var vals = pts.map(function(p){ return p.value; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (!isFinite(lo) || !isFinite(hi)) { lo = 0; hi = 1; }
+    if (hi - lo < 1e-6){ lo -= 100; hi += 100; }
+    function px(d){ return plotX0 + (d / N) * (plotX1 - plotX0); }
+    function py(v){ return plotY0 + (1 - (v - lo) / (hi - lo)) * (plotY1 - plotY0); }
+
+    var grad = ctx.createLinearGradient(0, plotY0, 0, plotY1);
+    grad.addColorStop(0, toneCol + "2e");
+    grad.addColorStop(1, toneCol + "00");
+    ctx.beginPath();
+    ctx.moveTo(px(0), plotY1);
+    var step = Math.max(1, Math.round(N / 480)); /* 点太多就跳着画，省性能，视觉上没区别 */
+    for (var i = 0; i <= N; i += step){
+      ctx.lineTo(px(pts[i].day), py(pts[i].value));
+    }
+    ctx.lineTo(px(N), py(pts[N].value));
+    ctx.lineTo(px(N), plotY1);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (var j = 0; j <= N; j += step){
+      var fx = px(pts[j].day), fy = py(pts[j].value);
+      if (j === 0) ctx.moveTo(fx, fy); else ctx.lineTo(fx, fy);
+    }
+    ctx.lineTo(px(N), py(pts[N].value)); /* 确保曲线精确贴到最右侧 */
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = toneCol;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    [0, N].forEach(function(d){
+      var cx = px(d), cy = py(pts[d].value);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.fillStyle = toneCol + "29";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = toneCol;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
     });
-  });
+
+    ctx.font = "800 15px " + fontFamily;
+    ctx.fillStyle = ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(fmtShort(pts[0].value), px(0), py(pts[0].value) - 16);
+    ctx.fillStyle = toneCol;
+    ctx.textAlign = "right";
+    ctx.fillText(fmtShort(pts[N].value), px(N), py(pts[N].value) - 16);
+
+    /* 三个小统计块：每天/每月/每年 */
+    var perDayC = series.days > 0 ? (end - series.initial) / series.days : 0;
+    var perMonthC = perDayC * 30.44, perYearC = perDayC * 365;
+    var statChips = [
+      { label: "每天", val: signedMoney(perDayC, Math.abs(perDayC) < 100 ? 1 : 0) },
+      { label: "每月", val: signedMoney(perMonthC, Math.abs(perMonthC) < 100 ? 1 : 0) },
+      { label: "每年", val: signedMoney(perYearC, Math.abs(perYearC) < 100 ? 1 : 0) }
+    ];
+    var chipY = cardY + cardH - cp - 30;
+    var chipW = (plotX1 - plotX0 - 16) / 3;
+    statChips.forEach(function(c, idx){
+      var cx = plotX0 + idx * (chipW + 8);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.font = "700 13px " + fontFamily;
+      ctx.fillStyle = muted;
+      ctx.fillText(c.label + " ", cx, chipY);
+      var lw = ctx.measureText(c.label + " ").width;
+      ctx.font = "800 13px " + fontFamily;
+      ctx.fillStyle = toneCol;
+      ctx.fillText(c.val, cx + lw, chipY);
+    });
+
+    /* 页脚：昵称 + 网址胶囊 */
+    var footY = cardY + cardH + 32;
+    ctx.font = "600 17px " + fontFamily;
+    ctx.fillStyle = muted;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("由 " + shareDisplayName() + " 分享", pad, footY);
+
+    var host = location.host || "wealth.zhuoyanzhe.com";
+    ctx.font = "700 15px " + fontFamily;
+    var hostW = ctx.measureText(host).width;
+    var pillH = 32, pillW = hostW + 28;
+    rr(contentR - pillW, footY - pillH / 2, pillW, pillH, pillH / 2);
+    ctx.fillStyle = ink;
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.fillText(host, contentR - pillW / 2, footY + 1);
+
+    canvas.toBlob(function(blob){ callback(blob); }, "image/png");
+  }
+
+  var sharePreviewWrap = document.getElementById("sharePreviewWrap");
+  var sharePreviewImg = document.getElementById("sharePreviewImg");
+  var genShareImgBtn = document.getElementById("genShareImgBtn");
+  var copyShareImgBtn = document.getElementById("copyShareImgBtn");
+  var lastShareBlob = null;
+  var lastSharePreviewUrl = "";
+
+  /* 海报右上角的二维码是一张固定图片（指向正式域名 wealth.zhuoyanzhe.com），
+     不是用当前页面的地址现算的——这样不管在本地、预发布环境还是正式环境
+     测试，生成出来的都是同一张能正常扫出来的码。提前预加载一次，真正
+     生成海报的时候就不用再等图片加载了。 */
+  var shareQrImg = new Image();
+  var shareQrImgReady = false;
+  shareQrImg.onload = function(){ shareQrImgReady = true; };
+  shareQrImg.src = "share-qr.png";
+  function ensureQrImage(cb){
+    if (shareQrImgReady || shareQrImg.complete){ cb(); return; }
+    var done = false;
+    function finish(){ if (done) return; done = true; cb(); }
+    shareQrImg.addEventListener("load", finish);
+    shareQrImg.addEventListener("error", finish);
+    setTimeout(finish, 1500); /* 保底：图片半天加载不出来也别一直卡着不生成 */
+  }
+
+  var shareStep1 = document.getElementById("shareStep1");
+
+  /* 每次打开分享弹窗都回到"第一步"：昵称输入框 + 生成按钮，预览清空、
+     复制按钮隐藏。昵称本身不清空，留着上次填的内容（nick 变量）。 */
+  function resetSharePreview(){
+    lastShareBlob = null;
+    if (lastSharePreviewUrl){ URL.revokeObjectURL(lastSharePreviewUrl); lastSharePreviewUrl = ""; }
+    if (sharePreviewImg) sharePreviewImg.src = "";
+    if (sharePreviewWrap) sharePreviewWrap.hidden = true;
+    if (shareStep1) shareStep1.hidden = false;
+    if (genShareImgBtn) genShareImgBtn.hidden = false;
+    if (copyShareImgBtn) copyShareImgBtn.hidden = true;
+  }
+
+  /* 点「生成分享图片」才画图：昵称填好之后手动点一下，不用自动生成。
+     生成成功后把「生成分享图片」换成「复制图片分享」，而不是两个都留着。 */
+  function generateSharePreview(){
+    if (!series || series.empty){
+      showToast("暂无可分享的曲线");
+      return;
+    }
+    if (genShareImgBtn) genShareImgBtn.disabled = true;
+    ensureQrImage(function(){
+      buildSharePoster(function(blob){
+        if (genShareImgBtn) genShareImgBtn.disabled = false;
+        if (!blob){
+          showToast("生成图片失败，请重试");
+          return;
+        }
+        if (lastSharePreviewUrl) URL.revokeObjectURL(lastSharePreviewUrl);
+        lastShareBlob = blob;
+        lastSharePreviewUrl = URL.createObjectURL(blob);
+        if (sharePreviewImg) sharePreviewImg.src = lastSharePreviewUrl;
+        if (sharePreviewWrap) sharePreviewWrap.hidden = false;
+        if (shareStep1) shareStep1.hidden = true;
+        if (genShareImgBtn) genShareImgBtn.hidden = true;
+        if (copyShareImgBtn) copyShareImgBtn.hidden = false;
+      });
+    });
+  }
+
+  function fallbackDownloadShareImg(blob){
+    var a = document.createElement("a");
+    a.download = "财富增长曲线.png";
+    a.href = URL.createObjectURL(blob);
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 200);
+  }
+
+  /* 复制图片到剪贴板。这里专门用 try/catch 把整件事包起来——有些浏览器
+     （比如不支持写图片到剪贴板的旧版本、或者被安全策略拦截的情况）
+     对 ClipboardItem 的调用会直接同步抛错，而不是走 Promise 的 reject，
+     如果不捕获，点击就会"完全没反应"，用户也看不到任何提示。
+     不管是复制成功还是走了下载兜底，弹窗都会关掉；提示统一走顶部的 toast。 */
+  function copySharePreview(){
+    if (!lastShareBlob){
+      showToast("图片还没生成好，请稍等一下再试");
+      return;
+    }
+    var shareDlg = document.getElementById("shareDialog");
+    try {
+      if (!(navigator.clipboard && window.ClipboardItem)){
+        throw new Error("clipboard-image-unsupported");
+      }
+      var item = new ClipboardItem({ "image/png": Promise.resolve(lastShareBlob) });
+      navigator.clipboard.write([item]).then(function(){
+        closeDialog(shareDlg);
+        showToast("复制成功，可以直接粘贴发送了");
+      }).catch(function(err){
+        console.warn("复制图片失败：", err);
+        fallbackDownloadShareImg(lastShareBlob);
+        closeDialog(shareDlg);
+        showToast("复制失败，已为你下载图片");
+      });
+    } catch (err){
+      console.warn("复制图片失败：", err);
+      fallbackDownloadShareImg(lastShareBlob);
+      closeDialog(shareDlg);
+      showToast("当前浏览器不支持复制图片，已为你下载");
+    }
+  }
+
+  if (genShareImgBtn) genShareImgBtn.addEventListener("click", generateSharePreview);
+  if (copyShareImgBtn) copyShareImgBtn.addEventListener("click", copySharePreview);
 
   /* ---------- Download the curve as a PNG ---------- */
   function exportChartPng(){
@@ -1340,7 +1679,6 @@
   document.getElementById("ownBtn").addEventListener("click", function(){
     shared = false;
     state = loadPersistedState() || clone(DEFAULT_STATE);
-    invalidateShareCache();
     sharedBanner.hidden = true;
     document.getElementById("brandName").textContent = "财富增长曲线";
     if (history.replaceState){
@@ -1369,6 +1707,12 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
       if (!series || series.empty) return;
+      /* 哪怕曲线正在“生成中”的动画过程里也要重新按新宽度画一遍——比如用户
+         在动画播放时把左侧数据面板收起来，图表容器会变宽，这时必须重新
+         读取容器的真实宽度重建坐标系，否则 SVG 还是按旧的、更窄的宽度画的，
+         容器变宽之后多出来的右侧区域就会一直留白。drawChart 内部会立刻把
+         进度条位置设置成 lastProgress，animation 的下一帧也会接着用新建好
+         的 chartFrame 继续更新，不会打断或闪烁。 */
       drawChart(lastProgress);
     }, 120);
   }

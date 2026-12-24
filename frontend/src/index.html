@@ -164,25 +164,26 @@
       </button>
     </div>
     <div class="panel-scroll" id="panelScroll" style="font-size: 20px;"></div>
-    <div class="panel-foot" id="panelFoot">数据只保存在你的设备上；分享时通过链接传给对方。 · <a href="about.html#top">关于本站</a></div>
+    <div class="panel-foot" id="panelFoot">数据只保存在你的设备上；分享时会在本地生成一张图片。 · <a href="about.html#top">关于本站</a></div>
   </aside>
 </div>
 
 <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareTitle">
   <div class="dialog-card share-card">
-    <div class="share-top">
-      <div class="dialog-title" id="shareTitle">分享我的财富增长曲线</div>
+    <div class="share-step1" id="shareStep1">
+      <div class="share-top">
+        <div class="dialog-title" id="shareTitle">分享我的财富增长曲线</div>
+      </div>
+      <label class="share-label" for="nickInput">昵称 <span>（可选，最多 12 个字，会印在图片上）</span></label>
+      <input class="nick-input" id="nickInput" type="text" maxlength="12" placeholder="一位理财者" autocomplete="off">
     </div>
-    <p class="share-stats" id="shareStats">对方打开链接即可查看你的资产曲线。</p>
-    <label class="share-label" for="nickInput">昵称 <span>（可选，最多 12 个字）</span></label>
-    <input class="nick-input" id="nickInput" type="text" maxlength="12" placeholder="分享" autocomplete="off">
-    <div class="link-row">
-      <input class="link-input" id="shareUrl" type="text" readonly="" aria-label="分享链接">
-      <button class="copy-link-btn" id="copyBtn" type="button">复制链接</button>
+    <div class="share-preview" id="sharePreviewWrap" hidden>
+      <img class="share-preview-img" id="sharePreviewImg" alt="分享图片预览">
     </div>
-    <div class="share-hint">提示：点击「复制链接」，分享给好友吧~</div>
     <div class="share-foot">
       <button class="share-close-btn" type="button" data-close="shareDialog">关闭</button>
+      <button class="gen-share-btn" id="genShareImgBtn" type="button">生成分享图片</button>
+      <button class="gen-share-btn copy-share-btn" id="copyShareImgBtn" type="button" hidden>复制图片分享</button>
     </div>
   </div>
 </dialog>

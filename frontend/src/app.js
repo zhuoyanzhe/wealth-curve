@@ -81,6 +81,55 @@
     catch (e){ /* 隐私模式 / 存储已满等情况下静默失败，不影响当前这次使用 */ }
   }
 
+  /* ---------- 当前净资产快照：刷新页面后从上次离开的地方继续走，而不是跳回起点 ---------- */
+  var LIVE_STORAGE_KEY = "wealth_curve_live_v1";
+
+  function loadLiveSnapshot(){
+    try {
+      var raw = localStorage.getItem(LIVE_STORAGE_KEY);
+      if (!raw) return null;
+      var snap = JSON.parse(raw);
+      if (!snap || typeof snap !== "object") return null;
+      if (!Array.isArray(snap.accounts) || !isFinite(snap.savedAt)) return null;
+      return snap;
+    } catch (e){ return null; }
+  }
+
+  /* 查看别人分享的曲线时不保存，避免覆盖自己的快照；同样静默失败，不影响当前这次使用。 */
+  function saveLiveSnapshot(){
+    if (shared || !live.accounts) return;
+    try {
+      localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify({
+        bal: live.bal,
+        accounts: live.accounts.map(function(a){ return { bal: a.bal, rDaily: a.rDaily }; }),
+        savedAt: Date.now()
+      }));
+    } catch (e){ /* 隐私模式 / 存储已满等情况下静默失败 */ }
+  }
+
+  /* 离线追赶：把关闭页面期间错过的利息增长和现金流一次性补上，再从这个值继续逐秒跳动。
+     利息用指数公式（而不是 tick() 里逐帧的线性小步），因为一次性补的时间跨度可能是几小时甚至几天，
+     线性算法在这种跨度下会明显少算复利。 */
+  function applyLiveCatchup(){
+    if (shared) return;
+    var snap = loadLiveSnapshot();
+    if (!snap || !live.accounts || snap.accounts.length !== live.accounts.length) return;
+    var elapsedSec = (Date.now() - snap.savedAt) / 1000;
+    if (!isFinite(elapsedSec) || elapsedSec <= 0) return;
+    var elapsedDays = elapsedSec / 86400;
+
+    for (var i = 0; i < live.accounts.length; i++){
+      live.accounts[i].bal = snap.accounts[i].bal * Math.pow(1 + live.accounts[i].rDaily, elapsedDays);
+    }
+    addToAccounts(live.accounts, live.dailyFlow * elapsedDays);
+
+    var newTotal = 0;
+    for (var j = 0; j < live.accounts.length; j++) newTotal += live.accounts[j].bal;
+    live.bal = newTotal;
+    live.lastTs = performance.now();
+    setHeroNumber(live.bal);
+  }
+
   var state = loadPersistedState() || clone(DEFAULT_STATE);
   var days = 7305;
   var series = null;
@@ -1827,10 +1876,17 @@
         }
       });
       recompute(true);
+      applyLiveCatchup();
     });
     initVisits();
     requestAnimationFrame(tick);
   }
+
+  setInterval(saveLiveSnapshot, 12000);
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "hidden") saveLiveSnapshot();
+  });
+  window.addEventListener("pagehide", saveLiveSnapshot);
 
   init();
 })();

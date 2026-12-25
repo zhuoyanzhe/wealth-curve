@@ -735,11 +735,9 @@ dialog::backdrop{ background:rgba(33,30,26,0.4); backdrop-filter:blur(3px); }
 .gen-share-btn:disabled{ opacity:.6; cursor:default; filter:none; }
 .copy-share-btn{ background:var(--gain); }
 
-.share-preview{ margin-bottom:18px; text-align:center; }
+.share-preview{ margin-bottom:18px; }
 .share-preview-img{
-  display:block; margin:0 auto; max-width:100%; max-height:78vh;
-  width:auto; height:auto; border-radius:12px;
-  border:2px solid var(--ink); box-shadow:2px 3px 0 var(--shadow);
+  display:block; width:100%; height:auto; border-radius:8px;
 }
 
 /* ---------- Help dialog ---------- */

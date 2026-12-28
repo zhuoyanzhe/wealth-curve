@@ -183,27 +183,6 @@ input[type=number]{ -moz-appearance:textfield; appearance:textfield; }
 .icon-action:active{ transform:translate(1px,1px); box-shadow:1px 1px 0 var(--shadow); }
 .icon-action .od-icon{ --od-icon-size:21px; }
 
-/* ---------- Shared banner ---------- */
-.shared-banner{
-  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
-  padding:10px 14px;
-  border-radius:12px;
-  background:var(--gain-bg);
-  border:2px solid var(--gain-line);
-  font-size:13.5px; color:var(--ink-2);
-  flex:none;
-}
-.shared-banner b{ color:var(--gain); font-weight:800; }
-.shared-banner button{
-  margin-left:auto;
-  border:2px solid var(--ink); background:var(--ink); color:#fff;
-  font-size:13px; font-weight:700;
-  padding:7px 14px; border-radius:8px;
-  box-shadow:2px 2px 0 var(--shadow);
-  transition:transform .1s ease;
-}
-.shared-banner button:active{ transform:translate(1px,1px); box-shadow:none; }
-
 /* ---------- Hero ---------- */
 .hero{ flex:none; padding-top:2px; }
 .hero-label{
@@ -780,6 +759,8 @@ dialog::backdrop{ background:rgba(33,30,26,0.4); backdrop-filter:blur(3px); }
 }
 .toast.show{ opacity:1; transform:translate(-50%, 0); }
 .toast .od-icon{ --od-icon-size:16px; color:#7ee0b8; }
+.toast.error{ border-color:var(--loss); }
+.toast.error .od-icon{ color:var(--loss-bg); }
 
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible{
   outline:3px solid #3b82f6;

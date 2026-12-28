@@ -74,9 +74,7 @@
     } catch (e){ return null; }
   }
 
-  /* 查看别人分享的曲线时绝不写本地存档，不然会把“你自己的数据”覆盖成朋友的数据。 */
   function persistState(){
-    if (shared) return;
     try { localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state)); }
     catch (e){ /* 隐私模式 / 存储已满等情况下静默失败，不影响当前这次使用 */ }
   }
@@ -95,9 +93,8 @@
     } catch (e){ return null; }
   }
 
-  /* 查看别人分享的曲线时不保存，避免覆盖自己的快照；同样静默失败，不影响当前这次使用。 */
   function saveLiveSnapshot(){
-    if (shared || !live.accounts) return;
+    if (!live.accounts) return;
     try {
       localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify({
         bal: live.bal,
@@ -111,7 +108,6 @@
      利息用指数公式（而不是 tick() 里逐帧的线性小步），因为一次性补的时间跨度可能是几小时甚至几天，
      线性算法在这种跨度下会明显少算复利。 */
   function applyLiveCatchup(){
-    if (shared) return;
     var snap = loadLiveSnapshot();
     if (!snap || !live.accounts || snap.accounts.length !== live.accounts.length) return;
     var elapsedSec = (Date.now() - snap.savedAt) / 1000;
@@ -133,7 +129,6 @@
   var state = loadPersistedState() || clone(DEFAULT_STATE);
   var days = 7305;
   var series = null;
-  var shared = false;
   var nick = "";
   var lastProgress = 1;
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -173,7 +168,7 @@
     return sign + Math.round(abs).toLocaleString("zh-CN");
   }
   function fmtDate(dt, totalDays){
-    if (totalDays > 365) return (dt.getFullYear() % 100) + "/" + (dt.getMonth() + 1);
+    if (totalDays > 365) return dt.getFullYear() + "/" + (dt.getMonth() + 1);
     return (dt.getMonth() + 1) + "月";
   }
 
@@ -325,7 +320,7 @@
   }
 
   function rangeName(d){
-    if (d >= 7305) return "20 年";
+    if (d >= 7305) return Math.round(d / 365.25) + " 年";
     if (d >= 3650) return "10 年";
     if (d >= 1096) return "3 年";
     if (d >= 365) return "1 年";
@@ -352,8 +347,8 @@
   var panelScroll = document.getElementById("panelScroll");
   var rangeGroup = document.getElementById("rangeGroup");
   var completeBtn = document.getElementById("completeBtn");
-  var sharedBanner = document.getElementById("sharedBanner");
   var toast = document.getElementById("toast");
+  var toastIconPath = document.getElementById("toastIconPath");
   var toastText = document.getElementById("toastText");
   var appEl = document.getElementById("app");
 
@@ -1068,34 +1063,6 @@
     });
   }
 
-  function decodeState(str){
-    try {
-      var s = str.replace(/-/g, "+").replace(/_/g, "/");
-      while (s.length % 4) s += "=";
-      return JSON.parse(decodeURIComponent(escape(atob(s))));
-    } catch (e){ return null; }
-  }
-
-  function siteBaseUrl(){
-    return location.href.split("?")[0].split("#")[0];
-  }
-
-  function copyText(text){
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      return navigator.clipboard.writeText(text);
-    }
-    return new Promise(function(resolve, reject){
-      var ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); resolve(); }
-      catch (e){ reject(e); }
-      finally { document.body.removeChild(ta); }
-    });
-  }
 
   /* ---------- 分享：生成一张图片，纯本地画，不经过后端 ---------- */
 
@@ -1304,7 +1271,7 @@
     ctx.fillText("未来 " + rangeName(series.days) + " · 期末约 " + fmtMoney(end, 0), pad + cp + 14, cardY + cp + 44);
 
     var plotX0 = pad + cp, plotX1 = contentR - cp;
-    var plotY0 = cardY + cp + 64, plotY1 = cardY + cardH - cp - 50;
+    var plotY0 = cardY + cp + 64, plotY1 = cardY + cardH - cp - 80;
     var pts = series.pts;
     var N = pts.length - 1;
     var vals = pts.map(function(p){ return p.value; });
@@ -1364,6 +1331,26 @@
     ctx.fillStyle = toneCol;
     ctx.textAlign = "right";
     ctx.fillText(fmtShort(pts[N].value), px(N), py(pts[N].value) - 16);
+
+    /* 时间轴：图表下方均匀放几个日期刻度，和主图表一致；上面描一条横线把它和图表区分开 */
+    var axisLineY = plotY1 + 10;
+    ctx.beginPath();
+    ctx.moveTo(plotX0, axisLineY);
+    ctx.lineTo(plotX1, axisLineY);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = lineSoft;
+    ctx.stroke();
+
+    ctx.font = "600 12px " + fontFamily;
+    ctx.fillStyle = muted;
+    ctx.textBaseline = "alphabetic";
+    var axisY = axisLineY + 18;
+    var AXIS_TICKS = 4;
+    for (var kx = 0; kx <= AXIS_TICKS; kx++){
+      var dd = Math.round((kx / AXIS_TICKS) * N);
+      ctx.textAlign = kx === 0 ? "left" : (kx === AXIS_TICKS ? "right" : "center");
+      ctx.fillText(fmtDate(pts[dd].date, series.days), px(pts[dd].day), axisY);
+    }
 
     /* 三个小统计块：每天/每月/每年 */
     var perDayC = series.days > 0 ? (end - series.initial) / series.days : 0;
@@ -1452,7 +1439,7 @@
      生成成功后把「生成分享图片」换成「复制图片分享」，而不是两个都留着。 */
   function generateSharePreview(){
     if (!series || series.empty){
-      showToast("暂无可分享的曲线");
+      showToast("暂无可分享的曲线", "error");
       return;
     }
     if (genShareImgBtn) genShareImgBtn.disabled = true;
@@ -1460,7 +1447,7 @@
       buildSharePoster(function(blob){
         if (genShareImgBtn) genShareImgBtn.disabled = false;
         if (!blob){
-          showToast("生成图片失败，请重试");
+          showToast("生成图片失败，请重试", "error");
           return;
         }
         if (lastSharePreviewUrl) URL.revokeObjectURL(lastSharePreviewUrl);
@@ -1491,7 +1478,7 @@
      不管是复制成功还是走了下载兜底，弹窗都会关掉；提示统一走顶部的 toast。 */
   function copySharePreview(){
     if (!lastShareBlob){
-      showToast("图片还没生成好，请稍等一下再试");
+      showToast("图片还没生成好，请稍等一下再试", "error");
       return;
     }
     var shareDlg = document.getElementById("shareDialog");
@@ -1507,13 +1494,13 @@
         console.warn("复制图片失败：", err);
         fallbackDownloadShareImg(lastShareBlob);
         closeDialog(shareDlg);
-        showToast("复制失败，已为你下载图片");
+        showToast("复制失败，已为你下载图片", "error");
       });
     } catch (err){
       console.warn("复制图片失败：", err);
       fallbackDownloadShareImg(lastShareBlob);
       closeDialog(shareDlg);
-      showToast("当前浏览器不支持复制图片，已为你下载");
+      showToast("当前浏览器不支持复制图片，已为你下载", "error");
     }
   }
 
@@ -1523,7 +1510,7 @@
   /* ---------- Download the curve as a PNG ---------- */
   function exportChartPng(){
     if (!series || series.empty || !chartFrame){
-      showToast("暂无可下载的曲线");
+      showToast("暂无可下载的曲线", "error");
       return;
     }
     var g = chartFrame.geom;
@@ -1676,7 +1663,7 @@
 
       canvas.toBlob(function(blob){
         URL.revokeObjectURL(url);
-        if (!blob){ showToast("生成图片失败，请重试"); return; }
+        if (!blob){ showToast("生成图片失败，请重试", "error"); return; }
         var a = document.createElement("a");
         var d = new Date();
         var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
@@ -1690,7 +1677,7 @@
     };
     img.onerror = function(){
       URL.revokeObjectURL(url);
-      showToast("生成图片失败，请重试");
+      showToast("生成图片失败，请重试", "error");
     };
     img.src = url;
   }
@@ -1698,8 +1685,22 @@
   document.getElementById("downloadBtn").addEventListener("click", exportChartPng);
 
   var toastTimer = 0;
-  function showToast(msg){
+  var toastHomeParent = toast.parentNode;
+  /* 原生 <dialog>.showModal() 会把弹窗放进浏览器的"顶层"，普通元素无论 z-index
+     多高都盖不住它。所以弹窗开着的时候，把 toast 挪进当前这个 <dialog> 里面，
+     让它也进入顶层，这样才能显示在弹窗上方；弹窗关掉之后再挪回页面原来的位置。 */
+  var TOAST_ICON_CHECK = "M20 6 9 17l-5-5";
+  var TOAST_ICON_CROSS = "M18 6 6 18M6 6l12 12";
+  /* type: "success"（默认，绿色对勾）或 "error"（红色叉，提示/校验失败用这个，
+     不然失败信息也顶着个对勾显示，容易让人误以为操作成功了）。 */
+  function showToast(msg, type){
+    var isError = type === "error";
+    var openDlg = document.querySelector("dialog[open]");
+    var targetParent = openDlg || toastHomeParent;
+    if (toast.parentNode !== targetParent) targetParent.appendChild(toast);
     toastText.textContent = msg;
+    toast.classList.toggle("error", isError);
+    if (toastIconPath) toastIconPath.setAttribute("d", isError ? TOAST_ICON_CROSS : TOAST_ICON_CHECK);
     toast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2200);
@@ -1707,8 +1708,14 @@
 
   document.getElementById("applyCustom").addEventListener("click", function(){
     var m = parseInt(document.getElementById("monthsInput").value, 10);
-    if (!isFinite(m) || m < 1) m = 1;
-    if (m > 360) m = 360;
+    if (!isFinite(m) || m < 1){
+      showToast("请输入大于 0 的月数", "error");
+      return;
+    }
+    if (m > 1200){
+      showToast("最多可以预测 100 年（1200 个月）", "error");
+      return;
+    }
     closeDialog(document.getElementById("customDialog"));
     days = Math.round(m * MONTH_DAYS);
     rangeGroup.querySelectorAll("button").forEach(function(b){ b.classList.remove("active"); });
@@ -1723,19 +1730,6 @@
     b.addEventListener("click", function(){
       document.getElementById("monthsInput").value = b.dataset.quick;
     });
-  });
-
-  document.getElementById("ownBtn").addEventListener("click", function(){
-    shared = false;
-    state = loadPersistedState() || clone(DEFAULT_STATE);
-    sharedBanner.hidden = true;
-    document.getElementById("brandName").textContent = "财富增长曲线";
-    if (history.replaceState){
-      try { history.replaceState(null, "", siteBaseUrl()); } catch (e){}
-    }
-    renderPanel();
-    setDays(7305, true);
-    showToast("已切换到你的数据");
   });
 
   /* Collapse / expand data panel */
@@ -1769,56 +1763,6 @@
     new ResizeObserver(onResize).observe(chartBox);
   } else {
     window.addEventListener("resize", onResize);
-  }
-
-  function applyLoadedState(decoded, d){
-    if (!(decoded && decoded.accounts && decoded.incomes && decoded.expenses && decoded.debts)) return false;
-    if (Array.isArray(decoded.accounts)){
-      decoded.accounts.forEach(function(a){
-        if (typeof a.rate !== "number" || !isFinite(a.rate)) a.rate = 0;
-      });
-    }
-    if (Array.isArray(decoded.debts)){
-      decoded.debts.forEach(function(dbt){
-        if (typeof dbt.months !== "number" || !isFinite(dbt.months)) dbt.months = 0;
-        if (typeof dbt.payDay !== "number" || !isFinite(dbt.payDay)) dbt.payDay = 1;
-      });
-    }
-    if (Array.isArray(decoded.incomes)){
-      decoded.incomes.forEach(function(i){ delete i.day; });
-    }
-    state = decoded;
-    shared = true;
-    if (isFinite(d) && d > 0) days = d;
-    return true;
-  }
-
-  /* Reads either a short backend-stored "?id=" link or a legacy fully-local
-     "?s=" link. Returns a Promise that resolves once `state`/`days` are ready
-     (or resolves immediately if there is nothing to load). */
-  function loadFromUrl(){
-    var q = new URLSearchParams(location.search);
-    var n = q.get("n");
-    if (n) nick = String(n).slice(0, 12);
-
-    var id = q.get("id");
-    if (id){
-      return apiFetch("/share/" + encodeURIComponent(id), { method: "GET" }).then(function(data){
-        var d = parseInt(q.get("d"), 10);
-        var ok = applyLoadedState(data && data.state, (data && data.days) || d);
-        if (!ok) showToast("分享内容已过期或不存在");
-        return ok;
-      }, function(){
-        showToast("分享链接已过期或暂时无法访问");
-        return false;
-      });
-    }
-
-    var s = q.get("s");
-    if (!s) return Promise.resolve(false);
-    var decoded = decodeState(s);
-    var d2 = parseInt(q.get("d"), 10);
-    return Promise.resolve(applyLoadedState(decoded, d2));
   }
 
   /* ---------- Visitor counter: backend count with a local fallback ---------- */
@@ -1858,26 +1802,17 @@
 
   function init(){
     renderPanel();
-    loadFromUrl().then(function(){
-      if (shared){
-        renderPanel();
-        sharedBanner.hidden = false;
-        document.getElementById("brandName").textContent = nick ? (nick + " 的财富预测") : "好友的财富预测";
-        var sb = sharedBanner.querySelector("span");
-        if (sb && nick) sb.innerHTML = "这是 <b>" + esc(nick) + "</b> 分享的资产增长预测曲线";
+    rangeGroup.querySelectorAll("button").forEach(function(b){
+      var bd = parseInt(b.dataset.days, 10);
+      var isCustom = !!b.dataset.custom;
+      if (isCustom){
+        b.classList.toggle("active", ![91, 183, 365, 1096, 3650, 7305].includes(days));
+      } else {
+        b.classList.toggle("active", bd === days);
       }
-      rangeGroup.querySelectorAll("button").forEach(function(b){
-        var bd = parseInt(b.dataset.days, 10);
-        var isCustom = !!b.dataset.custom;
-        if (isCustom){
-          b.classList.toggle("active", ![91, 183, 365, 1096, 3650, 7305].includes(days));
-        } else {
-          b.classList.toggle("active", bd === days);
-        }
-      });
-      recompute(true);
-      applyLiveCatchup();
     });
+    recompute(true);
+    applyLiveCatchup();
     initVisits();
     requestAnimationFrame(tick);
   }

@@ -69,7 +69,7 @@
       </div>
       <div class="top-actions">
         <span class="visits" id="visits">欢迎第 <b id="visitNum">…</b> 位理财者到访本站~</span>
-        <a class="icon-action" id="helpBtn" href="about.html#top" aria-label="使用帮助" title="使用帮助">
+        <a class="icon-action" id="helpBtn" href="about.html#how-to-use" aria-label="使用帮助" title="使用帮助">
           <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.9 8.6a3.2 3.2 0 1 1 4.5 3c-.9.45-1.4 1.1-1.4 2v.5"></path><path d="M12 17.6h.01"></path></svg>
         </a>
         <a class="icon-action" id="githubBtn" href="https://github.com/zhuoyanzhe/wealth-curve" target="_blank" rel="noopener noreferrer" aria-label="查看 GitHub" title="GitHub">
@@ -86,11 +86,6 @@
         </button>
       </div>
     </header>
-
-    <div class="shared-banner" id="sharedBanner" hidden="">
-      <span>这是一条<b>朋友分享</b>的资产增长预测曲线</span>
-      <button type="button" id="ownBtn">生成我自己的曲线</button>
-    </div>
 
     <div class="hero">
       <div class="hero-label">当前净资产</div>
@@ -195,7 +190,7 @@
       <button class="icon-btn" type="button" data-close="customDialog" aria-label="关闭">×</button>
     </div>
     <label class="field-label" for="monthsInput">预测时长（月）</label>
-    <input class="months-input" id="monthsInput" type="number" min="1" max="360" step="1" value="12" inputmode="numeric">
+    <input class="months-input" id="monthsInput" type="number" min="1" max="1200" step="1" value="12" inputmode="numeric">
     <div class="month-quick">
       <button type="button" data-quick="3">3 个月</button>
       <button type="button" data-quick="6">6 个月</button>
@@ -204,6 +199,8 @@
       <button type="button" data-quick="36">3 年</button>
       <button type="button" data-quick="120">10 年</button>
       <button type="button" data-quick="240">20 年</button>
+      <button type="button" data-quick="600">50 年</button>
+      <button type="button" data-quick="1200">100 年</button>
     </div>
     <div class="dialog-actions">
       <button class="copy-btn" type="button" id="applyCustom">应用</button>
@@ -212,8 +209,8 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
-  <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-  <span id="toastText">已复制链接</span>
+  <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="toastIconPath" d="M20 6 9 17l-5-5"></path></svg>
+  <span id="toastText">已复制</span>
 </div>
 
 <script src="app.js"></script>

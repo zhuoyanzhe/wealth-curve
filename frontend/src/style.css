@@ -760,7 +760,7 @@ dialog::backdrop{ background:rgba(33,30,26,0.4); backdrop-filter:blur(3px); }
 .toast.show{ opacity:1; transform:translate(-50%, 0); }
 .toast .od-icon{ --od-icon-size:16px; color:#7ee0b8; }
 .toast.error{ border-color:var(--loss); }
-.toast.error .od-icon{ color:var(--loss-bg); }
+.toast.error .od-icon{ color:var(--loss); }
 
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible{
   outline:3px solid #3b82f6;

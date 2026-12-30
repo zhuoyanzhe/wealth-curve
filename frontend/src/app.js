@@ -152,38 +152,35 @@
   function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
 
   var BIG_NUM_THRESHOLD = 1e16;
-  function fmtSciAbs(abs){
-    return (abs / 100000000).toExponential(2) + "亿";
+  function fmtTier(abs, divisor, unit){
+    var t = abs / divisor;
+    var s = t >= 100 ? t.toFixed(0) : (t >= 10 ? t.toFixed(1) : t.toFixed(2));
+    s = s.replace(/\.0$/, "").replace(/(\.\d)0$/, "$1");
+    return s + unit;
+  }
+  function fmtAbbrevTiers(abs){
+    if (abs >= BIG_NUM_THRESHOLD) return (abs / 1000000000000).toExponential(2) + "万亿";
+    if (abs >= 1000000000000) return fmtTier(abs, 1000000000000, "万亿");
+    if (abs >= 100000000) return fmtTier(abs, 100000000, "亿");
+    return fmtTier(abs, 10000, "万");
   }
   function fmtMoney(v, dp){
     dp = dp == null ? 2 : dp;
     var abs = Math.abs(v);
-    if (abs >= BIG_NUM_THRESHOLD) return "¥" + fmtSciAbs(abs);
+    if (abs >= 10000) return "¥" + fmtAbbrevTiers(abs);
     return "¥" + abs.toLocaleString("zh-CN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
   function signedMoney(v, dp){
     dp = dp == null ? 0 : dp;
     var s = v > 0 ? "+" : (v < 0 ? "-" : "");
     var abs = Math.abs(v);
-    if (abs >= BIG_NUM_THRESHOLD) return s + "¥" + fmtSciAbs(abs);
+    if (abs >= 10000) return s + "¥" + fmtAbbrevTiers(abs);
     return s + "¥" + abs.toLocaleString("zh-CN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
   function fmtShort(v){
     var abs = Math.abs(v);
     var sign = v < 0 ? "-" : "";
-    if (abs >= BIG_NUM_THRESHOLD) return sign + fmtSciAbs(abs);
-    if (abs >= 100000000){
-      var yi = abs / 100000000;
-      var sy = yi >= 100 ? yi.toFixed(0) : (yi >= 10 ? yi.toFixed(1) : yi.toFixed(2));
-      sy = sy.replace(/\.0$/, "").replace(/(\.\d)0$/, "$1");
-      return sign + sy + "亿";
-    }
-    if (abs >= 10000){
-      var w = abs / 10000;
-      var s = w >= 100 ? w.toFixed(0) : (w >= 10 ? w.toFixed(1) : w.toFixed(2));
-      s = s.replace(/\.0$/, "").replace(/(\.\d)0$/, "$1");
-      return sign + s + "万";
-    }
+    if (abs >= 10000) return sign + fmtAbbrevTiers(abs);
     return sign + Math.round(abs).toLocaleString("zh-CN");
   }
   function fmtDate(dt, totalDays){
@@ -374,9 +371,9 @@
   function setHeroNumber(v){
     var neg = v < 0;
     var abs = Math.abs(v);
-    if (abs >= BIG_NUM_THRESHOLD){
-      heroInt.textContent = (neg ? "-" : "") + (abs / 100000000).toExponential(2);
-      heroFrac.textContent = "亿";
+    if (abs >= 10000){
+      heroInt.textContent = (neg ? "-" : "") + fmtAbbrevTiers(abs);
+      heroFrac.textContent = "";
       return;
     }
     var parts = abs.toFixed(3).split(".");
@@ -419,7 +416,7 @@
     }
     var sign = perSec > 0 ? "+" : (perSec < 0 ? "-" : "");
     var absPerSec = Math.abs(perSec);
-    heroRate.textContent = sign + "¥" + (absPerSec >= BIG_NUM_THRESHOLD ? fmtSciAbs(absPerSec) : absPerSec.toFixed(4)) + " / 秒";
+    heroRate.textContent = sign + "¥" + (absPerSec >= 10000 ? fmtAbbrevTiers(absPerSec) : absPerSec.toFixed(4)) + " / 秒";
 
     chartSub.textContent = "未来 " + rangeName(series.days);
 
@@ -494,7 +491,7 @@
 
     var narrow = W < 560;
     var bigAxis = Math.max(Math.abs(lo), Math.abs(hi)) >= BIG_NUM_THRESHOLD;
-    var P = { l: bigAxis ? (narrow ? 84 : 104) : (narrow ? 46 : 66), r: narrow ? 14 : 24, t: 16, b: narrow ? 28 : 34 };
+    var P = { l: bigAxis ? (narrow ? 96 : 118) : (narrow ? 46 : 66), r: narrow ? 14 : 24, t: 16, b: narrow ? 28 : 34 };
     var plotW = W - P.l - P.r;
     var plotH = H - P.t - P.b;
 
@@ -524,7 +521,7 @@
       var gv = lo + (k / TICKS) * (hi - lo);
       var gy = yOf(gv);
       gridG.appendChild(svgEl("line", { x1: P.l, y1: gy, x2: W - P.r, y2: gy, stroke: "rgba(33,30,26,0.09)", "stroke-width": 1 }));
-      var gt = svgEl("text", { x: P.l - 10, y: gy + 4, "text-anchor": "end", class: "axis-label" });
+      var gt = svgEl("text", { x: 6, y: gy + 4, "text-anchor": "start", class: "axis-label" });
       gt.textContent = fmtShort(gv);
       gridG.appendChild(gt);
     }
@@ -838,7 +835,7 @@
 
   function rowMoney(group, idx, amount){
     return '<div class="cell-money"><span class="cur">¥</span>' +
-      '<input type="number" inputmode="decimal" data-field="amount" data-group="' + group + '" data-index="' + idx + '" value="' + esc(amount) + '" aria-label="金额"></div>';
+      '<input type="number" inputmode="decimal" data-field="amount" data-group="' + group + '" data-index="' + idx + '" value="' + esc(numForInput(amount)) + '" aria-label="金额"></div>';
   }
 
   function renderPanel(){
@@ -894,7 +891,7 @@
               '<div class="rate-mini">' +
                 '<input type="number" inputmode="decimal" step="0.01" ' +
                   'data-field="rate" data-group="accounts" data-index="' + idx + '" ' +
-                  'value="' + esc(item.rate == null ? 0 : item.rate) + '" aria-label="年化收益率 百分比">' +
+                  'value="' + esc(numForInput(item.rate == null ? 0 : item.rate)) + '" aria-label="年化收益率 百分比">' +
                 '<span class="rate-mini-pct">%</span>' +
               '</div>' +
               '<span class="meta-label rate-hint">按日复利</span>' +

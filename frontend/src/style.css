@@ -788,7 +788,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
     border-left:none; border-top:2px solid var(--ink);
     box-shadow:none;
   }
-  .panel-scroll{ overflow:visible; }
+  .panel-scroll{ overflow:visible; flex:none; min-height:auto; }
   .panel-collapse, .panel-tab{ display:none !important; }  .hero-number{ font-size:clamp(32px,9vw,56px); }
   .brand-tag{ white-space:normal; }
   .chart-head{ flex-wrap:wrap; row-gap:8px; }

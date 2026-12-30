@@ -141,18 +141,27 @@
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
   function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
 
+  var BIG_NUM_THRESHOLD = 1e16;
+  function fmtSciAbs(abs){
+    return (abs / 100000000).toExponential(2) + "亿";
+  }
   function fmtMoney(v, dp){
     dp = dp == null ? 2 : dp;
-    return "¥" + Math.abs(v).toLocaleString("zh-CN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    var abs = Math.abs(v);
+    if (abs >= BIG_NUM_THRESHOLD) return "¥" + fmtSciAbs(abs);
+    return "¥" + abs.toLocaleString("zh-CN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
   function signedMoney(v, dp){
     dp = dp == null ? 0 : dp;
     var s = v > 0 ? "+" : (v < 0 ? "-" : "");
-    return s + "¥" + Math.abs(v).toLocaleString("zh-CN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    var abs = Math.abs(v);
+    if (abs >= BIG_NUM_THRESHOLD) return s + "¥" + fmtSciAbs(abs);
+    return s + "¥" + abs.toLocaleString("zh-CN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
   function fmtShort(v){
     var abs = Math.abs(v);
     var sign = v < 0 ? "-" : "";
+    if (abs >= BIG_NUM_THRESHOLD) return sign + fmtSciAbs(abs);
     if (abs >= 100000000){
       var yi = abs / 100000000;
       var sy = yi >= 100 ? yi.toFixed(0) : (yi >= 10 ? yi.toFixed(1) : yi.toFixed(2));
@@ -354,7 +363,13 @@
 
   function setHeroNumber(v){
     var neg = v < 0;
-    var parts = Math.abs(v).toFixed(3).split(".");
+    var abs = Math.abs(v);
+    if (abs >= BIG_NUM_THRESHOLD){
+      heroInt.textContent = (neg ? "-" : "") + (abs / 100000000).toExponential(2);
+      heroFrac.textContent = "亿";
+      return;
+    }
+    var parts = abs.toFixed(3).split(".");
     var intStr = Number(parts[0]).toLocaleString("zh-CN");
     heroInt.textContent = (neg ? "-" : "") + intStr;
     heroFrac.textContent = "." + parts[1];
@@ -393,7 +408,8 @@
       statusText.textContent = "收支平衡";
     }
     var sign = perSec > 0 ? "+" : (perSec < 0 ? "-" : "");
-    heroRate.textContent = sign + "¥" + Math.abs(perSec).toFixed(4) + " / 秒";
+    var absPerSec = Math.abs(perSec);
+    heroRate.textContent = sign + "¥" + (absPerSec >= BIG_NUM_THRESHOLD ? fmtSciAbs(absPerSec) : absPerSec.toFixed(4)) + " / 秒";
 
     chartSub.textContent = "未来 " + rangeName(series.days);
 

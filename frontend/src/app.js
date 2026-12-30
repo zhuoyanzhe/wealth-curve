@@ -137,6 +137,16 @@
 
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
   function num(v){ var n = parseFloat(v); return isFinite(n) ? n : 0; }
+  function numForInput(v){
+    if (v == null || v === "") return "";
+    var n = typeof v === "number" ? v : parseFloat(v);
+    if (!isFinite(n)) return "";
+    var s = String(n);
+    if (s.indexOf("e") !== -1 || s.indexOf("E") !== -1){
+      return n.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 });
+    }
+    return s;
+  }
   function sum(arr, fn){ return arr.reduce(function(s, x){ return s + fn(x); }, 0); }
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
   function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
@@ -483,7 +493,8 @@
        实际走势不相关的虚高或虚低的值。 */
 
     var narrow = W < 560;
-    var P = { l: narrow ? 46 : 66, r: narrow ? 14 : 24, t: 16, b: narrow ? 28 : 34 };
+    var bigAxis = Math.max(Math.abs(lo), Math.abs(hi)) >= BIG_NUM_THRESHOLD;
+    var P = { l: bigAxis ? (narrow ? 84 : 104) : (narrow ? 46 : 66), r: narrow ? 14 : 24, t: 16, b: narrow ? 28 : 34 };
     var plotW = W - P.l - P.r;
     var plotH = H - P.t - P.b;
 

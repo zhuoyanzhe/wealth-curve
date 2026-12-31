@@ -347,6 +347,29 @@
 
   var heroInt = document.getElementById("heroInt");
   var heroFrac = document.getElementById("heroFrac");
+  var heroNumberEl = document.querySelector(".hero-number");
+  var heroCurEl = document.querySelector(".hero-cur");
+  var heroMeasureCtx = document.createElement("canvas").getContext("2d");
+  var heroMetrics = null;
+  var heroMetricsDirty = true;
+  function getHeroMetrics(){
+    if (!heroMetricsDirty && heroMetrics) return heroMetrics;
+    var cs = getComputedStyle(heroNumberEl);
+    var basePx = parseFloat(cs.fontSize) || 40;
+    var smallPx = basePx * 0.46;
+    var fontFamily = cs.fontFamily;
+    var fontWeight = cs.fontWeight;
+    heroMeasureCtx.font = fontWeight + " " + smallPx + "px " + fontFamily;
+    var curWidth = heroMeasureCtx.measureText(heroCurEl ? heroCurEl.textContent : "¥").width;
+    heroMetrics = {
+      containerWidth: heroNumberEl.parentElement.clientWidth,
+      basePx: basePx, smallPx: smallPx, fontFamily: fontFamily, fontWeight: fontWeight,
+      curWidth: curWidth
+    };
+    heroMetricsDirty = false;
+    return heroMetrics;
+  }
+  function heroFont(m, px){ return m.fontWeight + " " + px + "px " + m.fontFamily; }
   var statusPill = document.getElementById("statusPill");
   var statusText = document.getElementById("statusText");
   var heroRate = document.getElementById("heroRate");
@@ -368,18 +391,68 @@
   var toastText = document.getElementById("toastText");
   var appEl = document.getElementById("app");
 
+  var HERO_MAX_DECIMALS = 6;
+  function heroFitWidth(m, text, px){
+    heroMeasureCtx.font = heroFont(m, px);
+    return heroMeasureCtx.measureText(text).width;
+  }
   function setHeroNumber(v){
     var neg = v < 0;
     var abs = Math.abs(v);
-    if (abs >= 10000){
-      heroInt.textContent = (neg ? "-" : "") + fmtAbbrevTiers(abs);
-      heroFrac.textContent = "";
-      return;
+    var sign = neg ? "-" : "";
+    var m = getHeroMetrics();
+    var budget = m.containerWidth - m.curWidth - 4;
+
+    /* 1) 完整数字 + 3 位小数的分 —— 但 toFixed() 过了 1e21 会自己退化成
+       科学计数法（和之前修过的那个 bug 一样），所以超过这个量级干脆
+       不试这一步，直接跳到下面按万/亿/万亿分级，省得又把这个坑踩一遍。 */
+    if (abs < 1e21){
+      var rawParts = abs.toFixed(3).split(".");
+      var rawIntStr = Number(rawParts[0]).toLocaleString("zh-CN");
+      var rawIntW = heroFitWidth(m, sign + rawIntStr, m.basePx);
+      var rawFracW = heroFitWidth(m, "." + rawParts[1], m.smallPx);
+      if (rawIntW + rawFracW <= budget){
+        heroInt.textContent = sign + rawIntStr;
+        heroFrac.textContent = "." + rawParts[1];
+        return;
+      }
+      // 2) 去掉小数，只留整数
+      if (rawIntW <= budget){
+        heroInt.textContent = sign + rawIntStr;
+        heroFrac.textContent = "";
+        return;
+      }
     }
-    var parts = abs.toFixed(3).split(".");
-    var intStr = Number(parts[0]).toLocaleString("zh-CN");
-    heroInt.textContent = (neg ? "-" : "") + intStr;
-    heroFrac.textContent = "." + parts[1];
+
+    // 3) 换算成 万/亿/万亿，这个单位下尽量多留小数
+    var div = 10000, unit = "万";
+    if (abs >= 1000000000000){ div = 1000000000000; unit = "万亿"; }
+    else if (abs >= 100000000){ div = 100000000; unit = "亿"; }
+    var ratio = abs / div;
+    /* 2^53 之后 double 已经没法精确表示小数部分了，再多的小数位都是
+       编出来的，不是真实数字，所以安全上限是先看 ratio 是不是还在
+       能精确表示小数的范围内。 */
+    var maxDecimals = ratio < 9007199254740992 ? HERO_MAX_DECIMALS : 0;
+    var unitW = heroFitWidth(m, unit, m.smallPx);
+    var tierBudget = budget - unitW;
+    var chosen = null;
+    for (var d = maxDecimals; d >= 0; d--){
+      var grouped;
+      if (d === 0){
+        grouped = Math.floor(ratio).toLocaleString("zh-CN");
+      } else {
+        var sp = ratio.toFixed(d).split(".");
+        grouped = Number(sp[0]).toLocaleString("zh-CN") + "." + sp[1];
+      }
+      if (heroFitWidth(m, sign + grouped, m.basePx) <= tierBudget){
+        chosen = grouped;
+        break;
+      }
+    }
+    // 4) 保底：科学计数法
+    if (chosen == null) chosen = ratio.toExponential(2);
+    heroInt.textContent = sign + chosen;
+    heroFrac.textContent = unit;
   }
 
   var rateBadge = document.getElementById("rateBadge");
@@ -1771,6 +1844,7 @@
 
   var resizeTimer = 0;
   function onResize(){
+    heroMetricsDirty = true;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
       if (!series || series.empty) return;
